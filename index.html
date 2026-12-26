@@ -198,6 +198,11 @@ const ITEMS={
   pick3:{name:"다이아 곡괭이",cost:{wood:15,diamond:5},need:"pick2",bench:3,desc:"3티어 곡괭이. 60m 아래에서 흑요석 발견.",next:"pick4"},
   pick4:{name:"흑요석 곡괭이",cost:{diamond:3,obsidian:6},need:"pick3",bench:4,desc:"4티어 곡괭이. 90m 아래에서 운석 발견.",next:"pick5"},
   pick5:{name:"운석 곡괭이",cost:{obsidian:6,meteor:5},need:"pick4",bench:5,desc:"5티어 곡괭이"},
+  sword:{name:"나무 검",cost:{wood:10},need:"bench",desc:"1티어 검. 동굴 몬스터와 싸울 때 써요.",next:"sword2"},
+  sword2:{name:"철 검",cost:{wood:6,iron:8},need:"sword",bench:2,desc:"2티어 검",next:"sword3"},
+  sword3:{name:"다이아 검",cost:{wood:8,diamond:4},need:"sword2",bench:3,desc:"3티어 검",next:"sword4"},
+  sword4:{name:"흑요석 검",cost:{diamond:2,obsidian:6},need:"sword3",bench:4,desc:"4티어 검",next:"sword5"},
+  sword5:{name:"운석 검",cost:{obsidian:5,meteor:5},need:"sword4",bench:5,desc:"5티어 검"},
   rod:{name:"낚시대 1티어",cost:{wood:8},need:"bench",desc:"물고기를 낚을 수 있어요.",next:"rod2"},
   rod2:{name:"낚시대 2티어",cost:{wood:25},need:"rod",desc:"나무로 강화한 낚시대",next:"rod3"},
   rod3:{name:"낚시대 3티어",cost:{wood:60},need:"rod2",desc:"나무로 강화한 낚시대",next:"rod4"},
@@ -271,10 +276,12 @@ const waitLeft=kind=>kind==="down"?Math.max(0,Math.min(state.downAt-Date.now(),D
 // 동굴 몬스터: 깊을수록 자주, 강하게. 힘과 곡괭이 티어가 도움
 function fight(lines){
   const deep=state.depth, name=deep<30?"박쥐":deep<60?"슬라임":deep<90?"해골":"골렘";
-  const d=1+Math.floor(Math.random()*20), bonus=Math.floor(state.str/3)+level("pick")*2, dc=8+deep/10;
+  const d=1+Math.floor(Math.random()*20), bonus=Math.floor(state.str/3)+level("pick")+level("sword")*3, dc=8+deep/10;
   lines.push(`👾 ${name} 출현!`,`🎲 ${d} + ${bonus} = ${d+bonus} (난이도 ${dc})`);
-  if(d===20||(d!==1&&d+bonus>=dc)){lines.push(`${name} 퇴치 성공!`);state.xp++;return}
-  const dmg=8+deep/5;state.hp=Math.max(0,state.hp-dmg);lines.push(`공격당했다! 체력 -${dmg}`);
+  if(d===20||(d!==1&&d+bonus>=dc)){lines.push(`${name} 퇴치 성공!`);state.xp++;
+    const [id,o]=pick("광석",luck("cave"),locked()); // 전리품
+    state[id]=(state[id]||0)+1;found(id,1);lines.push(`전리품: ${o.name} +1`);return}
+  const dmg=Math.max(2,8+deep/5-level("sword")*3);state.hp=Math.max(0,state.hp-dmg);lines.push(`공격당했다! 체력 -${dmg}`);
   if(!state.hp){state.hp=30;state.depth=0;lines.push("쓰러졌다... 지상에서 눈을 떴어요. (체력 30)")}
 }
 // 아직 캘 수 없는 광석
@@ -408,7 +415,9 @@ function renderCraft(){
     if(opened!==id)continue;
     const m2=id.match(/^(axe|pick|shoes|rod)(\d?)$/), lv=m2?Number(m2[2]||1):0;
     const effect=lv?`\n효과: ${m2[1]==="shoes"?"탐험 ":""}쿨타임 -${(lv*.2).toFixed(1)}초 · 행운 +${(m2[1]==="shoes"?[0,5,10,20]:[0,5,10,20,35,50])[lv]}%`:"";
-    const d=box(`${it.desc}${effect}\n필요한 재료\n`+Object.entries(it.cost).map(([k,v])=>`· ${NAMES[k]} ${v}개 (보유 ${state[k]||0})`).join("\n"));
+    const sw=id.match(/^sword(\d?)$/), slv=sw?Number(sw[1]||1):0;
+    const fx=slv?`\n효과: 전투 주사위 +${slv*3} · 받는 피해 -${slv*3}`:effect;
+    const d=box(`${it.desc}${fx}\n필요한 재료\n`+Object.entries(it.cost).map(([k,v])=>`· ${NAMES[k]} ${v}개 (보유 ${state[k]||0})`).join("\n"));
     const m=button(done?"제작 완료":!benchOk(it)?`제작대 ${it.bench}티어 필요`:canMake(it)?"제작하기":"재료 부족",()=>make(id),d);
     m.disabled=done||!canMake(it);
   }
