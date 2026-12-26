@@ -34,7 +34,6 @@ p{font-size:12px;line-height:1.8;margin:6px 0}
 .gun.on{border-color:#ffd75e}.gun.none .pic,.gun.none .info{opacity:.55}
 .gun .pic{width:64px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;background:#b8b4ac}
 .gun .pic img{max-width:58px;max-height:46px;image-rendering:pixelated}
-.nopic{width:44px;height:12px;border:2px solid #222}
 .gun .info{flex:1;min-width:0;font-size:12px;line-height:1.5}.gun .info p{margin:2px 0;font-size:11px;line-height:1.5}
 .gun .info small{display:block;font-size:10px;color:#ffd75e}
 .gun button{flex:none;width:62px;font-size:11px;padding:8px 2px}
@@ -79,7 +78,7 @@ const MODS={
 };
 // ── 그림 ──
 const IMG={},WHITE={};
-for(const n of ["farmer","mole","crow","bug","slime","boar","boss_boar","boss_mole","boss_scarecrow","gun_seed","gun_corn","gun_pepper","gun_bee","gun_water","gun_tomato","gun_sickle","gun_melon","gun_fork","heart","heart_empty","horn"]){
+for(const n of ["farmer","mole","crow","bug","slime","boar","boss_boar","boss_mole","boss_scarecrow","gun_seed","gun_carrot","gun_corn","gun_pepper","gun_bee","gun_water","gun_tomato","gun_sickle","gun_melon","gun_fork","heart","heart_empty","horn"]){
   const im=new Image();im.onload=()=>{ // 맞을 때 번쩍이는 흰 실루엣
     const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");
     x.drawImage(im,0,0);x.globalCompositeOperation="source-in";x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);WHITE[n]=c;
@@ -93,8 +92,8 @@ function sprite(name,x,y,size,flip=false,white=false){
   const im=(white&&WHITE[name])||IMG[name],k=size/Math.max(im.width,im.height),w=im.width*k,h=im.height*k;
   g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h/2,w,h);g.restore();
 }
-// 손에 든 총 길이 (당근 샷건은 그림이 없어 도형으로 그립니다)
-const GUNLEN={seed:12,corn:22,pepper:20,bee:18,water:18,tomato:19,sickle:17,melon:18,fork:22};
+// 손에 든 총 길이
+const GUNLEN={seed:12,carrot:19,corn:22,pepper:20,bee:18,water:18,tomato:19,sickle:17,melon:18,fork:22};
 function gunArt(ctx,id,x,len){ // 왼쪽 끝이 x, 세로 가운데가 0
   const n="gun_"+id;if(!ready(n))return false;
   const h=len*IMG[n].height/IMG[n].width;ctx.drawImage(IMG[n],x,-h/2,len,h);return true;
@@ -285,7 +284,7 @@ function freeSpot(){
   return{x,y};
 }
 function addFoe(type,x,y,delay=.7){
-  const e=ENEMIES[type],k=1+S.floor*.45;
+  const e=ENEMIES[type],k=(1+S.floor*.4)*.8;
   S.foes.push({...e,type,x,y,hp:e.hp*k,max:e.hp*k,spawn:delay,shootT:rnd(.8,e.cd||2),flash:0,burn:0,burnT:0,slowT:0,frz:0,sq:0,dash:0,kx:0,ky:0,vx:0,vy:0});
 }
 function wave(){
@@ -293,12 +292,12 @@ function wave(){
   const types=["mole","mole","crow"];
   if(S.floor>0||Math.random()<.5)types.push("bug","slime");
   if(S.floor>0)types.push("boar","bug");
-  const n=3+S.floor+(Math.random()*3|0);
+  const n=2+S.floor+(Math.random()*3|0);
   for(let i=0;i<n;i++){const q=freeSpot();addFoe(choice(types),q.x,q.y,.6+i*.08)}
 }
 function spawnBoss(){
   const b=BOSSES[S.floor%3],k=1+Math.floor(S.floor/3);
-  S.foes.push({...b,type:"boss",boss:true,x:W/2,y:H*.28,hp:b.hp*k,max:b.hp*k,spawn:2,shootT:1,pat:0,flash:0,burn:0,burnT:0,slowT:0,frz:0,sq:0,dash:0,kx:0,ky:0,vx:0,vy:0,spin:0,spinT:0});
+  S.foes.push({...b,type:"boss",boss:true,x:W/2,y:H*.28,hp:b.hp*k*.8,max:b.hp*k*.8,lag:b.hp*k*.8,lagT:0,spawn:2,shootT:1,pat:0,flash:0,burn:0,burnT:0,slowT:0,frz:0,sq:0,dash:0,kx:0,ky:0,vx:0,vy:0,spin:0,spinT:0});
   banner={title:b.name,sub:"⚠ 보스 등장 ⚠",t:2,max:2,boss:true};
   tone(70,1.2,"sawtooth",.16,35);noise(.9,500,.2,"boss");
 }
@@ -335,7 +334,7 @@ function fire(){
 function reload(){const gs=S.guns[S.cur],st=stats(S.cur);if(S.p.rl<=0&&gs.ammo<st.mag){S.p.rl=st.rl;tone(260,.08,"square",.05,520);noise(.08,4000,.08,"rl")}}
 function hurtFoe(e,dmg,col,dx=0,dy=0){
   if(e.spawn>0||e.hp<=0)return;
-  e.hp-=dmg;e.flash=.09;e.sq=.18;e.lx=dx;e.ly=dy;
+  e.hp-=dmg;e.lagT=.45;e.sq=.18;e.lx=dx;e.ly=dy;
   if(!e.boss){const l=Math.hypot(dx,dy)||1;e.kx+=dx/l*Math.min(90,dmg*3);e.ky+=dy/l*Math.min(90,dmg*3)}
   if(col){text(e.x,e.y-e.r-2,Math.round(dmg),col,col==="#ffffff"?8:12);}
 }
@@ -377,7 +376,7 @@ function killFoe(e){
   S.kills++;
   const coins=e.boss?40:1+(Math.random()*3|0);
   for(let i=0;i<coins;i++)S.picks.push({x:e.x,y:e.y,vx:rnd(-90,90),vy:rnd(-90,90),t:0,kind:"coin"});
-  if(!e.boss&&Math.random()<.04)S.picks.push({x:e.x,y:e.y,vx:0,vy:0,t:0,kind:"heart"});
+  if(!e.boss&&Math.random()<.08)S.picks.push({x:e.x,y:e.y,vx:0,vy:0,t:0,kind:"heart"});
   if(e.split){addFoe("mini",e.x-8,e.y,.15);addFoe("mini",e.x+8,e.y,.15)}
   if(e.boss){
     slow=1.6;flash=1;flashCol="#fff";shake=1;S.bad=[];S.bosses++;
@@ -389,7 +388,7 @@ function killFoe(e){
 }
 function hurtPlayer(){
   const p=S.p;if(p.inv>0||p.roll>0||mode!=="play")return;
-  S.hp--;p.inv=1.3;shake=.6;hitstop=.12;hurtT=.7;flash=.5;flashCol="#ff2030";
+  S.hp--;p.inv=1.7;shake=.6;hitstop=.12;hurtT=.7;flash=.5;flashCol="#ff2030";
   burst(p.x,p.y,"#ff4050",22,170,{size:3});ring(p.x,p.y,40,"#ff4050",.3,4);
   noise(.3,800,.3,"hurt",0);tone(200,.35,"sawtooth",.14,50);
   if(S.hp<=0)die();
@@ -425,7 +424,7 @@ function swap(){
   for(const [id,d] of Object.entries(GUNS)){
     const own=S.guns[id],card=el("div",null,null,"gun"+(own?"":" none")+(S.cur===id?" on":""));
     const pic=el("div",null,card,"pic");
-    if(id==="carrot")el("div",null,pic,"nopic").style.background=d.col;else el("img",null,pic).src=`img/gun_${id}.png`;
+    el("img",null,pic).src=`img/gun_${id}.png`;
     const info=el("div",null,card,"info");
     el("b",d.name+(own?` Lv${own.lv}${own.lv>=5?"★":""}`:""),info);el("p",d.desc+" · ★"+d.evo,info);el("small",obtain(id),info);
     const b=btn(S.cur===id?"착용 중":own?"착용":"미보유",()=>{
@@ -493,7 +492,7 @@ for(const [id,fn] of [["bSwap",swap],["bReload",()=>mode==="play"&&reload()],["b
   $(id).addEventListener("pointerdown",e=>{e.preventDefault();audio();fn()});
 
 // ── 갱신 ──
-function enemyShot(x,y,a,v,col="#ff3f9c",r=3){S.bad.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,col,r,t:0})}
+function enemyShot(x,y,a,v,col="#ff3f9c",r=3){S.bad.push({x,y,vx:Math.cos(a)*v*.82,vy:Math.sin(a)*v*.82,col,r,t:0})}
 function volley(e,kind){
   const p=S.p,a=Math.atan2(p.y-e.y,p.x-e.x),b=e.boss;
   light(e.x,e.y,b?70:28,"#ff50a0",.2);if(b)ring(e.x,e.y,44,"#ff70b0",.25,3);
@@ -552,9 +551,9 @@ function update(dt){
   // 적
   for(const e of S.foes){
     if(e.spawn>0){e.spawn-=dt;if(e.spawn<=0){burst(e.x,e.y+e.r,"#c8a878",14,90,{grav:120});ring(e.x,e.y,e.r*2.4,"#ffffff",.25,2);noise(.12,700,.12,"spawn")}continue}
-    e.flash-=dt;e.slowT-=dt;e.frz-=dt;e.sq=Math.max(0,e.sq-dt);
+    if(e.boss){e.lagT-=dt;if(e.lagT<=0)e.lag=Math.max(e.hp,e.lag-e.max*.9*dt)}e.slowT-=dt;e.frz-=dt;e.sq=Math.max(0,e.sq-dt);
     const k=Math.exp(-9*dt);e.x+=e.kx*dt;e.y+=e.ky*dt;e.kx*=k;e.ky*=k;
-    if(e.burnT>0){e.burnT-=dt;e.hp-=e.burn*dt;if(Math.random()<dt*22)part({x:e.x+rnd(-e.r,e.r),y:e.y+rnd(-e.r,e.r)*.6,vx:0,vy:-30,t:.35,size:rnd(1.5,3.5),col:choice(["#ffd040","#ff6a20"]),drag:1,grav:-40,kind:"spark"})}
+    if(e.burnT>0){e.burnT-=dt;e.hp-=e.burn*dt;e.lagT=.45;if(Math.random()<dt*22)part({x:e.x+rnd(-e.r,e.r),y:e.y+rnd(-e.r,e.r)*.6,vx:0,vy:-30,t:.35,size:rnd(1.5,3.5),col:choice(["#ffd040","#ff6a20"]),drag:1,grav:-40,kind:"spark"})}
     if(e.frz>0)continue;
     const d=dist(e,p)||1,sl=e.slowT>0?.5:1;
     if(e.dash>0){
@@ -563,7 +562,7 @@ function update(dt){
         e.x+=e.vx*sl*dt;e.y+=e.vy*sl*dt;
         if(Math.random()<dt*40)smoke(e.x,e.y+e.r*.7,1,4);
         if(e.x<14+e.r/2||e.x>W-14-e.r/2||e.y<38||e.y>H-14){e.dash=0;shake=.35;burst(e.x,e.y,"#c8a878",18,130);noise(.2,600,.2,"wall");if(e.boss)volley(e,"ring")}
-      }else e.flash=.02;
+      }
     }else{
       const want=e.boss?50:e.type==="mole"||e.type==="mini"||e.type==="slime"?0:65;
       const dir=d>want+8?1:d<want-8?-1:0;
@@ -573,8 +572,8 @@ function update(dt){
         e.spinT-=dt;e.spin+=dt*3.1;
         if((e.st=(e.st||0)-dt)<=0){e.st=.11;for(let i=0;i<4;i++)enemyShot(e.x,e.y,e.spin+i*1.571,62,"#ff3f9c");light(e.x,e.y,40,"#ff50a0",.1)}
       }else if(e.shootT<=0){
-        if(e.boss){volley(e,e.pats[e.pat++%e.pats.length]);e.shootT=e.hp<e.max/2?1.3:2}
-        else if(e.atk){volley(e,e.atk);e.shootT=e.cd*rnd(.8,1.3)}
+        if(e.boss){volley(e,e.pats[e.pat++%e.pats.length]);e.shootT=e.hp<e.max/2?1.7:2.4}
+        else if(e.atk){volley(e,e.atk);e.shootT=e.cd*rnd(1,1.6)}
       }
     }
     e.x=clamp(e.x,12,W-12);e.y=clamp(e.y,38,H-12);
@@ -646,7 +645,7 @@ function update(dt){
   }
   // 방 클리어
   if(!S.room.done&&clear){
-    if(S.room.type==="fight"&&S.wave<2&&Math.random()<.65){wave();return}
+    if(S.room.type==="fight"&&S.wave<2&&Math.random()<.45){wave();return}
     S.room.done=true;S.bad=[];
     tone(523,.12,"square",.06,523);tone(784,.2,"square",.06,784,.11);
     for(let i=0;i<4;i++)if(exits(S.room)[i]){const q=doorPos(i);burst(q.x,q.y,"#ffe890",14,90);light(q.x,q.y,40,"#ffd060",.4)}
@@ -722,7 +721,7 @@ function drawPlayer(){
     g.restore();
   };
   if(behind)gun();
-  sprite("farmer",p.x,p.y-bob,19,left,p.inv>1.15);
+  sprite("farmer",p.x,p.y-bob,19,left,p.inv>1.55);
   if(!behind)gun();
   if(p.rl>0){const k=1-p.rl/stats(S.cur).rl;g.fillStyle="#000a";g.fillRect(p.x-11,p.y-17,22,4);g.fillStyle="#fff";g.fillRect(p.x-10,p.y-16,20*k,2);g.fillStyle="#ffd75e";g.fillRect(p.x-11+20*k,p.y-18,2,6)}
 }
@@ -738,7 +737,7 @@ function drawFoe(e){
   if(e.dash>(e.boss?.7:.55))g.translate(rnd(-2,2),0);
   g.globalAlpha=.4; // 어두운 바닥에서도 보이도록 옅은 테두리
   for(const [ox,oy] of DIRS)sprite(e.art,ox*.8,oy*.8,e.s,e.x>S.p.x,true);
-  g.globalAlpha=1;sprite(e.art,0,0,e.s,e.x>S.p.x,e.flash>0);g.restore();
+  g.globalAlpha=1;sprite(e.art,0,0,e.s,e.x>S.p.x);g.restore();
   if(e.frz>0){g.fillStyle="#8fd8ff55";g.fillRect(e.x-e.r,e.y-e.r,e.r*2,e.r*2)}
   if(e.dash>(e.boss?.7:.55)){g.strokeStyle="#ff405088";g.lineWidth=e.r;g.beginPath();g.moveTo(e.x,e.y);g.lineTo(e.x+e.vx*.55,e.y+e.vy*.55);g.stroke()}
   if(!e.boss&&e.hp<e.max){g.fillStyle="#000a";g.fillRect(e.x-8,e.y-e.r-7,16,3);g.fillStyle="#ff5b4a";g.fillRect(e.x-8,e.y-e.r-7,16*Math.max(0,e.hp/e.max),3)}
@@ -834,7 +833,7 @@ function draw(){
   if(fade>0){g.globalAlpha=fade*4;g.fillStyle="#000";g.fillRect(0,0,W,H);g.globalAlpha=1}
   drawMap();
   const boss=S.foes.find(e=>e.boss);
-  if(boss){g.fillStyle="#000c";g.fillRect(16,H-22,W-32,9);g.fillStyle="#fff";g.fillRect(17,H-21,(W-34)*clamp(boss.hp/boss.max+boss.flash,0,1),7);g.fillStyle="#e8304a";g.fillRect(17,H-21,(W-34)*clamp(boss.hp/boss.max,0,1),7);
+  if(boss){g.fillStyle="#000c";g.fillRect(16,H-22,W-32,9);g.fillStyle="#fff";g.fillRect(17,H-21,(W-34)*clamp(boss.lag/boss.max,0,1),7);g.fillStyle="#e8304a";g.fillRect(17,H-21,(W-34)*clamp(boss.hp/boss.max,0,1),7);
     g.font="8px Galmuri11,monospace";g.textAlign="center";g.fillStyle="#fff";g.fillText(boss.name,W/2,H-25)}
   if(banner){
     const b=banner,k=Math.min(1,(b.max-b.t)*6,b.t*4),y=H*.3;
@@ -875,7 +874,7 @@ function el(tag,t,parent,cls){const e=document.createElement(tag);if(t)e.textCon
 function btn(t,fn,parent,cls){const b=el("button",t,parent,cls);b.onclick=()=>{tone(700,.05,"square",.04);fn()};return b}
 function open(){const x=$("panel");x.className="";x.innerHTML="";x.hidden=false;x.scrollTop=0;stickL=stickR=null;mouse.down=false}
 function newRun(){
-  S={floor:0,coin:0,hp:6,maxHp:6,bombs:2,cur:"seed",guns:{seed:{lv:1,ammo:12}},mods:{},kills:0,bosses:0,rewardT:0,
+  S={floor:0,coin:0,hp:7,maxHp:7,bombs:2,cur:"seed",guns:{seed:{lv:1,ammo:12}},mods:{},kills:0,bosses:0,rewardT:0,
     p:{x:W/2,y:H/2,cd:0,rl:0,roll:0,rollCd:0,inv:0,dx:0,dy:1,aim:-Math.PI/2,kick:0,flashT:0,walk:0,dust:0,gh:0},
     rooms:{},room:null,foes:[],shots:[],bad:[],props:[],picks:[],wave:0};
   mode="play";$("panel").hidden=true;shake=hitstop=slow=flash=hurtT=0;makeFloor();
