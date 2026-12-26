@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>탕탕 농장 - 밭을 지켜라</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#14100c;color:#fff6dc;font-family:Galmuri11,monospace;word-break:keep-all}
+#wrap{position:fixed;inset:0;display:flex;justify-content:center}
+#stage{position:relative;width:min(100vw,62vh);height:100%;display:flex;flex-direction:column}
+#hud{padding:max(6px,env(safe-area-inset-top)) 8px 4px;font-size:12px;line-height:1.6;white-space:pre;min-height:52px}
+#area{position:relative;flex:1;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+#bar{display:flex;gap:6px;padding:6px 6px max(8px,env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;background:#4a3524;border:3px solid #c99a5b;padding:8px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45}
+#bar button{flex:1;font-size:12px;min-height:52px;white-space:pre-line;touch-action:none}
+#panel{position:absolute;inset:0;overflow-y:auto;background:#1d150fee;padding:14px;z-index:2}
+#panel[hidden]{display:none}
+h1{font-size:24px;text-align:center;color:#ffd75e;text-shadow:3px 3px #7a2e2e;margin:12px 0}
+h2{font-size:15px;color:#ffd75e;margin:12px 0 6px}
+p{font-size:12px;line-height:1.8;margin:6px 0}
+.row{display:flex;gap:8px;align-items:center;border:2px solid #6b4d31;padding:8px;margin:6px 0;font-size:12px;line-height:1.6}
+.row>div{flex:1}.row button{min-width:80px;font-size:12px}
+.tabs{display:flex;gap:6px}.tabs button{flex:1}.tabs .on{background:#ffd75e;color:#241a10}
+.big{width:100%;margin:10px 0;padding:14px;background:#2f6b32;border-color:#9be38a}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+<div id="hud"></div>
+<div id="area"><canvas id="c" width="240" height="360"></canvas><div id="panel"></div></div>
+<div id="bar">
+<button id="bSwap">총 바꾸기</button><button id="bReload">장전</button><button id="bRoll">구르기</button><button id="bBomb">허수아비 함성</button>
+</div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id), cv=$("c"), g=cv.getContext("2d");
+let W=240,H=360;
+
+// ── 총 10종 ──
+// dmg 피해, cd 발사간격(초), mag 탄창, rl 장전(초), spd 탄속, n 발수, spread 퍼짐, life 사거리(초)
+const GUNS={
+  seed:{name:"씨앗 권총",price:0,dmg:10,cd:.28,mag:12,rl:.9,spd:240,n:1,spread:.04,life:1.2,col:"#ffe38a",desc:"믿음직한 기본 총",evo:"쌍권총: 두 발씩 발사"},
+  corn:{name:"옥수수 기관총",price:60,dmg:6,cd:.09,mag:40,rl:1.6,spd:260,n:1,spread:.17,life:1,col:"#ffd21f",desc:"팝콘처럼 쏟아붓기",evo:"팝콘탄: 맞으면 작게 폭발",},
+  carrot:{name:"당근 샷건",price:80,dmg:8,cd:.65,mag:6,rl:1.4,spd:230,n:6,spread:.55,life:.45,col:"#ff8a2a",desc:"가까울수록 강력, 밀쳐냄",knock:14,evo:"당근 폭풍: 발수 +4"},
+  pepper:{name:"고추 화염방사기",price:110,dmg:3,cd:.05,mag:80,rl:2,spd:150,n:1,spread:.35,life:.42,col:"#ff4b2a",desc:"관통 + 불붙이기",pierce:3,burn:8,evo:"청양고추: 화상 피해 3배"},
+  bee:{name:"벌통 발사기",price:140,dmg:9,cd:.22,mag:18,rl:1.7,spd:150,n:1,spread:.9,life:2.2,col:"#ffcf00",desc:"벌이 적을 쫓아감",homing:6,evo:"여왕벌: 세 마리씩"},
+  water:{name:"고압 물뿌리개",price:150,dmg:5,cd:.06,mag:60,rl:1.5,spd:320,n:1,spread:.03,life:.7,col:"#6fd3ff",desc:"일직선 물줄기, 느리게 만듦",pierce:2,slow:1.2,evo:"얼음물: 잠깐 얼림"},
+  tomato:{name:"토마토 저격총",price:180,dmg:65,cd:.9,mag:5,rl:1.8,spd:480,n:1,spread:0,life:1,col:"#ff3550",desc:"한 방이 묵직, 끝까지 관통",pierce:99,evo:"완숙: 25% 확률 3배 피해"},
+  sickle:{name:"부메랑 낫",price:200,dmg:22,cd:.55,mag:3,rl:.8,spd:220,n:1,spread:.05,life:1.3,col:"#dfe8ee",desc:"갔다가 돌아오며 벰",pierce:99,boom:true,evo:"쌍낫: 세 갈래로 던짐"},
+  melon:{name:"수박 대포",price:240,dmg:45,cd:.8,mag:4,rl:2.1,spd:170,n:1,spread:.02,life:1.2,col:"#52c24a",desc:"큰 폭발",boomR:34,evo:"씨 폭탄: 터지며 씨앗 8발"},
+  fork:{name:"번개 쇠스랑",price:300,dmg:24,cd:.35,mag:10,rl:1.6,spd:340,n:1,spread:.05,life:1,col:"#b9a4ff",desc:"옆의 적에게 번개가 옮겨감",chain:3,evo:"천둥: 6마리까지 연쇄"}
+};
+// ── 모든 총에 적용되는 개조 ──
+const MODS={
+  power:{name:"비료 탄약",desc:"피해 +15%",max:8,price:35},
+  rate:{name:"기름칠",desc:"연사 속도 +10%",max:6,price:40},
+  reload:{name:"빠른 손",desc:"장전 시간 -12%",max:5,price:30},
+  mag:{name:"큰 바구니",desc:"탄창 +25%",max:5,price:30},
+  multi:{name:"갈래 총구",desc:"발사체 +1 (발당 피해 -10%)",max:3,price:120},
+  pierce:{name:"뾰족 탄",desc:"관통 +1",max:3,price:70},
+  bounce:{name:"고무 탄",desc:"벽에 튕김 +1",max:3,price:50},
+  crit:{name:"네잎클로버",desc:"치명타(2배) +8%",max:5,price:45},
+  blast:{name:"폭죽 탄두",desc:"15% 확률로 폭발 (+10%)",max:3,price:90}
+};
+const ENEMIES={
+  mole:{name:"두더지",hp:22,spd:24,r:6,coin:2,eat:9,art:"mole"},
+  crow:{name:"까마귀",hp:14,spd:46,r:6,coin:2,eat:7,art:"crow",fly:true},
+  boar:{name:"멧돼지",hp:70,spd:22,r:9,coin:5,eat:18,art:"boar",charge:true},
+  bug:{name:"뿜뿜 벌레",hp:34,spd:20,r:6,coin:4,eat:6,art:"bug",shoot:2.4},
+  slime:{name:"진흙 덩어리",hp:55,spd:18,r:8,coin:4,eat:10,art:"slime",split:true},
+  mini:{name:"작은 진흙",hp:16,spd:34,r:5,coin:1,eat:6,art:"slime",small:true},
+  boss:{name:"대왕 멧돼지",hp:900,spd:18,r:20,coin:80,eat:40,art:"boar",boss:true,shoot:1.7,charge:true}
+};
+// ── 도트 그림 ──
+const PAL={k:"#1b120c",w:"#ffffff",y:"#ffd75e",o:"#d98a3d",b:"#7a4a2a",d:"#4a2c1a",p:"#f2a0a0",g:"#4fa83d",G:"#2e6b2a",r:"#d9402f",u:"#3b6fd1",s:"#f4c79a",n:"#33343f",m:"#6e7088",v:"#8a5cc2",t:"#8a6a45"};
+const ART={
+  farmer:["...yyyyy...","..yyyyyyy..","yyrrrrrrryy","..sksssks..","..sssssss..","..ruuuuur..",".sruyuyurs.","..uuuuuuu..","..uu...uu..","..bb...bb.."],
+  mole:["...ttttt...","..ttttttt..",".ttktttktt.",".tttpppttt.",".ttttptttt.","ppttttttttpp","pptttttttpp.","..dd...dd.."],
+  crow:["n.........n","nn..nnn..nn","nnnnnnnnnnn",".nnrnnnrnn.","..nnnyynn..","...nnynn...","....y.y...."],
+  boar:["..dd.....dd..","..dbbbbbbbd..",".bbbbbbbbbbb.","bbrrbbbbbrrbb","bbbkbbbbbkbbb","bbbbpppppbbbb",".wbbpkpkpbbw.",".wwbpppppbww.","..bbbbbbbbb..","..dd.....dd.."],
+  bug:[".k.....k.","..k...k..","..vvvvv..",".vwkvwkv.",".vvvvvvv.","vvgvvvgvv",".vvvvvvv.",".k.k.k.k."],
+  slime:["....ttt....","..ttttttt..",".ttwtttwtt.",".ttktttktt.","ttttttttttt","tttddddttt.","ttttttttttt"],
+  crop:["..g...g..","g.gg.gg.g",".gGgggGg.","...rrr...","..rrrrr..","..rwrrr..","...rrr..."],
+  sprout:[".........",".........",".........","..g...g..","...g.g...","....G....","....G...."],
+  scare:["...yyy...",".yyyyyyy.","...ooo...","...koko..","ttrrrrrtt","...rrr...","...rrr...","....t....","....t...."]
+};
+function sprite(name,x,y,s=1,flip=false,white=false){
+  const a=ART[name],w=a[0].length,h=a.length;
+  const ox=Math.round(x-w*s/2),oy=Math.round(y-h*s/2);
+  for(let j=0;j<h;j++)for(let i=0;i<a[j].length;i++){
+    const c=a[j][i];if(c===".")continue;
+    g.fillStyle=white?"#fff":PAL[c];
+    g.fillRect(ox+(flip?w-1-i:i)*s,oy+j*s,s,s);
+  }
+}
+// ── 소리 ──
+let ac=null,mute=false,lastSnd=0;
+function snd(f,d=.05,type="square",v=.035){
+  if(mute)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==="suspended")ac.resume();
+    const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;
+    o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f/2,t+d);
+    a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(a);a.connect(ac.destination);o.start(t);o.stop(t+d);
+  }catch(e){}
+}
+// ── 상태 ──
+let S=null,mode="title",last=0,shake=0,autoFire=true;
+let best=0;try{best=Number(localStorage.getItem("farm-best"))||0}catch(e){}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function newState(){
+  const s={wave:0,coin:0,hp:6,maxHp:6,boots:0,bombs:2,scare:0,cur:"seed",guns:{seed:{lv:1,ammo:12}},mods:{},
+    p:{x:W/2,y:H/2+50,r:5,cd:0,rl:0,roll:0,rollCd:0,inv:0,dx:0,dy:1,aim:-Math.PI/2},
+    crops:[],foes:[],shots:[],bad:[],fx:[],queue:[],spawnT:0,msg:"",msgT:0};
+  for(let r=0;r<3;r++)for(let c=0;c<4;c++)s.crops.push({x:W/2-42+c*28,y:H/2-28+r*28,hp:30});
+  return s;
+}
+const mod=k=>S.mods[k]||0;
+function stats(id){
+  const d=GUNS[id],lv=S.guns[id]?S.guns[id].lv:1,evo=lv>=5;
+  const st={...d,evo,
+    dmg:d.dmg*(1+.25*(lv-1))*(1+.15*mod("power"))*(1-.1*mod("multi")),
+    cd:d.cd/(1+.1*mod("rate")),
+    rl:d.rl*(1-.12*mod("reload")),
+    mag:Math.round(d.mag*(1+.25*mod("mag"))),
+    n:d.n+mod("multi"),
+    pierce:(d.pierce||0)+mod("pierce")};
+  if(evo){
+    if(id==="seed")st.n+=1;
+    if(id==="carrot")st.n+=4;
+    if(id==="pepper")st.burn*=3;
+    if(id==="bee"||id==="sickle")st.n+=2;
+    if(id==="corn")st.boomR=14;
+    if(id==="fork")st.chain=6;
+    if(id==="water")st.freeze=.5;
+  }
+  return st;
+}
+// ── 웨이브 ──
+function startWave(){
+  S.wave++;mode="play";$("panel").hidden=true;
+  S.foes=[];S.shots=[];S.bad=[];S.fx=[];S.queue=[];S.spawnT=1;
+  const w=S.wave,types=["mole"];
+  if(w>=2)types.push("crow");if(w>=3)types.push("bug");if(w>=4)types.push("boar");if(w>=6)types.push("slime");
+  for(let i=0;i<6+w*3;i++)S.queue.push(types[Math.random()*types.length|0]);
+  if(w%5===0)S.queue.push("boss");
+  S.p.x=W/2;S.p.y=H/2+50;S.p.rl=0;
+  for(const id in S.guns)S.guns[id].ammo=stats(id).mag;
+  say(w%5===0?`⚠ ${w}일째: 대왕 멧돼지!`:`${w}일째 밤`);
+}
+function say(t){S.msg=t;S.msgT=2}
+function spawn(type,x,y){
+  const e=ENEMIES[type];
+  if(x===undefined){const side=Math.random()*4|0;
+    x=side===0?-8:side===1?W+8:rnd(0,W);y=side===2?-8:side===3?H+8:rnd(0,H);}
+  const k=1+(S.wave-1)*.14;
+  S.foes.push({...e,type,x,y,hp:e.hp*k,max:e.hp*k,shootT:rnd(1,3),chargeT:rnd(2,4),dashing:0,vx:0,vy:0,flash:0,burn:0,burnT:0,slowT:0,frz:0,bite:0});
+}
+// ── 전투 ──
+function fire(){
+  const p=S.p,id=S.cur,gs=S.guns[id],st=stats(id);
+  if(p.cd>0||p.rl>0||p.roll>0)return;
+  if(gs.ammo<=0){reload();return}
+  gs.ammo--;p.cd=st.cd;
+  for(let i=0;i<st.n;i++){
+    const fan=st.n>1?(i/(st.n-1)-.5)*Math.max(st.spread,.12*(st.n-1)):0;
+    const a=p.aim+fan+rnd(-st.spread,st.spread)*(st.n>1?.25:1),sp=st.spd*rnd(.92,1.08);
+    S.shots.push({id,x:p.x+Math.cos(a)*7,y:p.y+Math.sin(a)*7,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+      t:0,life:st.life,dmg:st.dmg,pierce:st.pierce,bounce:mod("bounce"),hit:new Set(),st,
+      r:st.boomR&&id==="melon"?5:st.boom?5:2});
+  }
+  if(performance.now()-lastSnd>60){lastSnd=performance.now();snd({melon:120,tomato:200,carrot:160,water:700,pepper:90,fork:900}[id]||420,.06)}
+}
+function reload(){const gs=S.guns[S.cur],st=stats(S.cur);if(S.p.rl<=0&&gs.ammo<st.mag){S.p.rl=st.rl;snd(300,.12,"triangle",.05)}}
+function hurtFoe(e,dmg,color){
+  e.hp-=dmg;e.flash=.08;
+  if(color)S.fx.push({x:e.x,y:e.y-e.r,t:.4,text:Math.round(dmg),color});
+}
+function explode(x,y,r,dmg){
+  S.fx.push({x,y,t:.25,ring:r});shake=.15;snd(80,.18,"sawtooth",.06);
+  for(const e of S.foes)if(Math.hypot(e.x-x,e.y-y)<r+e.r)hurtFoe(e,dmg);
+}
+function hitShot(b,e){
+  const st=b.st;let dmg=b.dmg,col="#fff";
+  if(Math.random()<.08*mod("crit")){dmg*=2;col="#ffd75e"}
+  if(st.evo&&b.id==="tomato"&&Math.random()<.25){dmg*=3;col="#ff6070"}
+  b.hit.add(e);hurtFoe(e,dmg,col);
+  if(st.burn){e.burn=st.burn*(1+.15*mod("power"));e.burnT=2}
+  if(st.slow)e.slowT=st.slow;
+  if(st.freeze&&!e.boss&&Math.random()<.12)e.frz=st.freeze;
+  if(st.knock&&!e.boss){const l=Math.hypot(b.vx,b.vy)||1;e.x+=b.vx/l*st.knock/2;e.y+=b.vy/l*st.knock/2}
+  if(st.chain){
+    let from=e;const used=new Set([e]);
+    for(let i=0;i<st.chain;i++){
+      let n=null,d=60;for(const o of S.foes)if(!used.has(o)&&dist(from,o)<d){n=o;d=dist(from,o)}
+      if(!n)break;used.add(n);hurtFoe(n,dmg*.6);S.fx.push({x:from.x,y:from.y,x2:n.x,y2:n.y,t:.12});from=n;
+    }
+  }
+  const br=st.boomR||(Math.random()<.1*mod("blast")+(mod("blast")?.05:0)?20:0);
+  if(br)explode(b.x,b.y,br,dmg*.6);
+  if(st.evo&&b.id==="melon"&&!b.child){
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;S.shots.push({id:"seed",x:b.x,y:b.y,vx:Math.cos(a)*200,vy:Math.sin(a)*200,t:0,life:.4,dmg:dmg*.25,pierce:0,bounce:0,hit:new Set([e]),st:{col:"#222"},r:2,child:true})}
+    b.child=true;
+  }
+  if(b.pierce>0)b.pierce--;else b.dead=true;
+}
+function hurtPlayer(){
+  const p=S.p;if(p.inv>0||p.roll>0)return;
+  S.hp--;p.inv=1.2;shake=.25;snd(150,.25,"sawtooth",.08);
+  if(S.hp<=0)gameOver("농부가 쓰러졌어요...");
+}
+function roll(){const p=S&&S.p;if(mode!=="play"||p.rollCd>0)return;p.roll=.28;p.rollCd=.75-.08*S.boots;snd(500,.15,"triangle",.05)}
+function bomb(){
+  if(mode!=="play"||S.bombs<=0)return;S.bombs--;S.bad=[];shake=.3;snd(220,.5,"sawtooth",.09);
+  S.fx.push({x:S.p.x,y:S.p.y,t:.4,ring:140});
+  for(const e of S.foes){const d=dist(e,S.p)||1;hurtFoe(e,30);if(!e.boss){e.x+=(e.x-S.p.x)/d*40;e.y+=(e.y-S.p.y)/d*40;e.frz=1}}
+}
+function swap(){
+  if(!S)return;const o=Object.keys(GUNS).filter(k=>S.guns[k]);
+  S.cur=o[(o.indexOf(S.cur)+1)%o.length];S.p.rl=0;S.p.cd=.1;snd(650,.05);
+}
+// ── 조작 ──
+const keys={},mouse={x:W/2,y:0,down:false};
+let stickL=null,stickR=null;
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
+cv.addEventListener("pointerdown",e=>{
+  e.preventDefault();const q=pos(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(e.pointerType==="mouse"){if(e.button===2)roll();else{mouse.down=true;Object.assign(mouse,q)}return}
+  const s={id:e.pointerId,x:q.x,y:q.y,cx:q.x,cy:q.y};
+  if(q.x<W/2&&!stickL)stickL=s;else if(!stickR)stickR=s;
+});
+cv.addEventListener("pointermove",e=>{
+  const q=pos(e);if(e.pointerType==="mouse"){Object.assign(mouse,q);return}
+  for(const s of[stickL,stickR])if(s&&s.id===e.pointerId){s.cx=q.x;s.cy=q.y}
+});
+const up=e=>{if(e.pointerType==="mouse")mouse.down=false;if(stickL&&stickL.id===e.pointerId)stickL=null;if(stickR&&stickR.id===e.pointerId)stickR=null};
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+cv.addEventListener("contextmenu",e=>e.preventDefault());
+addEventListener("keydown",e=>{
+  keys[e.code]=true;if(e.code.startsWith("Arrow")||e.code==="Space")e.preventDefault();
+  if(e.repeat||mode!=="play")return;
+  if(e.code==="Space")roll();if(e.code==="KeyQ")swap();if(e.code==="KeyR")reload();if(e.code==="KeyE")bomb();
+});
+addEventListener("keyup",e=>keys[e.code]=false);
+addEventListener("blur",()=>{for(const k in keys)keys[k]=false;mouse.down=false;stickL=stickR=null});
+for(const [id,fn] of [["bSwap",swap],["bReload",()=>mode==="play"&&reload()],["bRoll",roll],["bBomb",bomb]])
+  $(id).addEventListener("pointerdown",e=>{e.preventDefault();fn()});
+// ── 갱신 ──
+function update(dt){
+  const p=S.p;
+  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  let my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+  if(stickL){mx=(stickL.cx-stickL.x)/22;my=(stickL.cy-stickL.y)/22}
+  const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
+  if(ml>.15&&p.roll<=0){p.dx=mx/Math.min(ml,1);p.dy=my/Math.min(ml,1)}
+  const sp=62*(1+.1*S.boots);
+  if(p.roll>0){p.roll-=dt;p.x+=p.dx*200*dt;p.y+=p.dy*200*dt}else{p.x+=mx*sp*dt;p.y+=my*sp*dt}
+  p.x=Math.max(6,Math.min(W-6,p.x));p.y=Math.max(6,Math.min(H-6,p.y));
+  p.cd-=dt;p.rollCd-=dt;p.inv-=dt;
+  if(p.rl>0){p.rl-=dt;if(p.rl<=0){S.guns[S.cur].ammo=stats(S.cur).mag;snd(800,.06)}}
+  // 조준
+  let shooting=false,near=null,nd=1e9;
+  for(const e of S.foes)if(e.x>0&&e.x<W&&e.y>0&&e.y<H){const d=dist(e,p);if(d<nd){nd=d;near=e}}
+  if(mouse.down){p.aim=Math.atan2(mouse.y-p.y,mouse.x-p.x);shooting=true}
+  else if(stickR&&Math.hypot(stickR.cx-stickR.x,stickR.cy-stickR.y)>6){p.aim=Math.atan2(stickR.cy-stickR.y,stickR.cx-stickR.x);shooting=true}
+  else if(near&&(autoFire||stickR)){p.aim=Math.atan2(near.y-p.y,near.x-p.x);shooting=true}
+  if(shooting)fire();
+  // 적 등장
+  S.spawnT-=dt;
+  if(S.queue.length&&S.spawnT<=0){spawn(S.queue.shift());S.spawnT=Math.max(.3,1.5-S.wave*.08)}
+  // 적 행동
+  const alive=S.crops.filter(c=>c.hp>0);
+  for(const e of S.foes){
+    e.flash-=dt;e.slowT-=dt;e.frz-=dt;e.bite-=dt;
+    if(e.burnT>0){e.burnT-=dt;e.hp-=e.burn*dt}
+    if(e.frz>0)continue;
+    let tg=p,td=1e9;for(const c of alive){const d=dist(e,c);if(d<td){td=d;tg=c}}
+    if(e.boss&&dist(e,p)<td)tg=p;
+    const d=dist(e,tg)||1,sl=e.slowT>0?.5:1;
+    if(e.charge){
+      e.chargeT-=dt;
+      if(e.chargeT<=0){const l=dist(e,p)||1;e.vx=(p.x-e.x)/l*130;e.vy=(p.y-e.y)/l*130;e.dashing=.65;e.chargeT=rnd(3,5)}
+    }
+    if(e.dashing>0){e.dashing-=dt;if(e.dashing<.45){e.x+=e.vx*sl*dt;e.y+=e.vy*sl*dt}else e.flash=.02}
+    else if(d>e.r+4){e.x+=(tg.x-e.x)/d*e.spd*sl*dt;e.y+=(tg.y-e.y)/d*e.spd*sl*dt}
+    else if(tg!==p&&e.bite<=0){tg.hp-=e.eat;e.bite=1.2;snd(100,.08);if(tg.hp<=0)say("작물을 잃었어요!")}
+    if(dist(e,p)<e.r+p.r)hurtPlayer();
+    if(e.shoot&&e.x>0&&e.x<W&&e.y>0&&e.y<H){
+      e.shootT-=dt;
+      if(e.shootT<=0){
+        e.shootT=e.shoot;
+        const base=Math.atan2(p.y-e.y,p.x-e.x),n=e.boss?14:1;
+        for(let i=0;i<n;i++){const a=base+i*Math.PI*2/n;S.bad.push({x:e.x,y:e.y,vx:Math.cos(a)*70,vy:Math.sin(a)*70})}
+      }
+    }
+  }
+  if(mode!=="play")return;
+  // 내 총알
+  for(const b of S.shots){
+    b.t+=dt;
+    if(b.st.homing){
+      let n=null,d=1e9;for(const e of S.foes)if(!b.hit.has(e)&&dist(b,e)<d){n=e;d=dist(b,e)}
+      if(n){const s=Math.hypot(b.vx,b.vy),k=b.st.homing*dt;b.vx+=((n.x-b.x)/d*s-b.vx)*k;b.vy+=((n.y-b.y)/d*s-b.vy)*k}
+    }
+    if(b.st.boom){
+      if(b.t>b.life*.45){if(!b.back){b.back=true;b.hit.clear()}const d=dist(b,p)||1;b.vx+=(p.x-b.x)/d*900*dt;b.vy+=(p.y-b.y)/d*900*dt;
+        const v=Math.hypot(b.vx,b.vy);if(v>260){b.vx*=260/v;b.vy*=260/v}if(d<10)b.dead=true}
+    }
+    b.x+=b.vx*dt;b.y+=b.vy*dt;
+    if(b.x<0||b.x>W||b.y<0||b.y>H){
+      if(b.bounce>0){b.bounce--;if(b.x<0||b.x>W)b.vx*=-1;else b.vy*=-1;b.x=Math.max(0,Math.min(W,b.x));b.y=Math.max(0,Math.min(H,b.y))}
+      else if(!b.st.boom)b.dead=true;
+    }
+    if(b.t>(b.st.boom?b.life*3:b.life)){b.dead=true;if(b.id==="melon")explode(b.x,b.y,b.st.boomR,b.dmg*.6)}
+    for(const e of S.foes){if(b.dead)break;if(e.hp>0&&!b.hit.has(e)&&Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r)hitShot(b,e)}
+  }
+  S.shots=S.shots.filter(b=>!b.dead);
+  // 적 총알
+  for(const b of S.bad){
+    b.x+=b.vx*dt;b.y+=b.vy*dt;
+    if(dist(b,p)<p.r+1&&p.roll<=0){b.dead=true;hurtPlayer()}
+    if(b.x<-5||b.x>W+5||b.y<-5||b.y>H+5)b.dead=true;
+  }
+  S.bad=S.bad.filter(b=>!b.dead);
+  if(mode!=="play")return;
+  // 허수아비 자동 포탑
+  if(S.scare){
+    S.scareT=(S.scareT||0)-dt;
+    if(S.scareT<=0&&near){S.scareT=1.1-.2*S.scare;const x=W/2,y=H/2-56,a=Math.atan2(near.y-y,near.x-x);
+      S.shots.push({id:"seed",x,y,vx:Math.cos(a)*220,vy:Math.sin(a)*220,t:0,life:1.5,dmg:8+4*S.scare+S.wave,pierce:0,bounce:0,hit:new Set(),st:{col:"#c8ff8a"},r:2})}
+  }
+  // 처치
+  for(const e of S.foes.filter(e=>e.hp<=0)){
+    S.coin+=e.coin;S.fx.push({x:e.x,y:e.y,t:.5,text:`+${e.coin}`,color:"#ffd75e"});
+    if(e.split){spawn("mini",e.x-6,e.y);spawn("mini",e.x+6,e.y)}
+    if(e.boss){S.hp=Math.min(S.maxHp,S.hp+2);S.bombs++;say("대왕 멧돼지 퇴치!")}
+  }
+  S.foes=S.foes.filter(e=>e.hp>0);
+  if(!S.crops.some(c=>c.hp>0))return gameOver("밭이 전부 털렸어요...");
+  if(!S.queue.length&&!S.foes.length){
+    const n=S.crops.filter(c=>c.hp>0).length,gain=n*(3+Math.floor(S.wave/3));
+    S.coin+=gain;snd(1000,.3,"triangle",.06);shop("gun",`${S.wave}일째 방어 성공! 남은 작물 ${n}개 수확 → +${gain}원`);
+  }
+}
+// ── 그리기 ──
+const grass=[...Array(130)].map(()=>[Math.random(),Math.random()]);
+function draw(){
+  g.fillStyle="#3c6b2f";g.fillRect(0,0,W,H);
+  g.fillStyle="#4d8039";for(const [x,y] of grass)g.fillRect(x*W|0,y*H|0,2,3);
+  if(!S)return;
+  g.save();if(shake>0)g.translate(rnd(-2,2),rnd(-2,2));
+  g.fillStyle="#6b4a2c";g.fillRect(W/2-58,H/2-42,116,84);
+  g.fillStyle="#5a3c22";for(let i=0;i<3;i++)g.fillRect(W/2-58,H/2-22+i*28,116,5);
+  for(const c of S.crops)if(c.hp>0){sprite(c.hp>15?"crop":"sprout",c.x,c.y,2);
+    if(c.hp<30){g.fillStyle="#222";g.fillRect(c.x-8,c.y+9,16,2);g.fillStyle="#9be38a";g.fillRect(c.x-8,c.y+9,16*c.hp/30,2)}}
+  if(S.scare)sprite("scare",W/2,H/2-56,2);
+  for(const e of S.foes){
+    const s=e.boss?3:e.small?1:e.type==="boar"?2:e.type==="slime"?2:1.5;
+    sprite(e.art,e.x,e.y+(e.fly?Math.sin(performance.now()/90)*2:0),s,e.x>W/2,e.flash>0);
+    if(e.frz>0){g.fillStyle="#8fd8ff66";g.fillRect(e.x-e.r,e.y-e.r,e.r*2,e.r*2)}
+    if(e.burnT>0){g.fillStyle="#ff7a1a";g.fillRect(e.x+rnd(-4,4),e.y-e.r-rnd(0,4),2,3)}
+    if(e.hp<e.max){const w=e.boss?50:14;g.fillStyle="#222";g.fillRect(e.x-w/2,e.y-e.r-6,w,3);g.fillStyle="#ff5b4a";g.fillRect(e.x-w/2,e.y-e.r-6,w*Math.max(0,e.hp/e.max),3)}
+  }
+  const p=S.p;
+  if(!(p.inv>0&&(p.inv*12|0)%2)){
+    if(p.roll>0){g.save();g.translate(p.x,p.y);g.rotate(p.roll*22);sprite("farmer",0,0,1.5);g.restore()}
+    else{sprite("farmer",p.x,p.y,1.5,Math.cos(p.aim)<0);
+      g.save();g.translate(p.x,p.y+2);g.rotate(p.aim);g.fillStyle="#222";g.fillRect(3,-2,12,4);g.fillStyle=GUNS[S.cur].col;g.fillRect(5,-1,9,2);g.restore()}
+  }
+  if(p.rl>0){g.fillStyle="#222";g.fillRect(p.x-10,p.y-14,20,3);g.fillStyle="#fff";g.fillRect(p.x-10,p.y-14,20*(1-p.rl/stats(S.cur).rl),3)}
+  for(const b of S.shots){
+    if(b.st.boom){g.save();g.translate(b.x,b.y);g.rotate(b.t*20);g.fillStyle=b.st.col;g.fillRect(-7,-2,14,3);g.fillRect(4,-2,3,8);g.restore();continue}
+    g.fillStyle=b.st.col;const r=b.r;g.fillRect(b.x-r,b.y-r,r*2,r*2);
+    if(b.id==="bee"){g.fillStyle="#222";g.fillRect(b.x-1,b.y-r,1,r*2)}
+  }
+  for(const b of S.bad){g.fillStyle="#fff";g.fillRect(b.x-3,b.y-3,6,6);g.fillStyle="#e0389a";g.fillRect(b.x-2,b.y-2,4,4)}
+  for(const f of S.fx){
+    if(f.ring){g.strokeStyle="#ffdc7a";g.lineWidth=3;g.beginPath();g.arc(f.x,f.y,f.ring*(1-f.t),0,7);g.stroke()}
+    else if(f.x2!==undefined){g.strokeStyle="#e4dbff";g.lineWidth=2;g.beginPath();g.moveTo(f.x,f.y);g.lineTo((f.x+f.x2)/2+rnd(-5,5),(f.y+f.y2)/2+rnd(-5,5));g.lineTo(f.x2,f.y2);g.stroke()}
+    else{g.fillStyle=f.color;g.font="8px Galmuri11,monospace";g.textAlign="center";g.fillText(f.text,f.x,f.y-(.5-f.t)*14)}
+  }
+  g.restore();
+  for(const s of[stickL,stickR])if(s){g.fillStyle="#ffffff22";g.beginPath();g.arc(s.x,s.y,22,0,7);g.fill();g.fillStyle="#ffffff66";
+    const dx=s.cx-s.x,dy=s.cy-s.y,l=Math.max(1,Math.hypot(dx,dy)/22);g.beginPath();g.arc(s.x+dx/l,s.y+dy/l,9,0,7);g.fill()}
+  if(S.msgT>0){g.font="12px Galmuri11,monospace";g.textAlign="center";g.fillStyle="#000a";g.fillRect(0,20,W,20);g.fillStyle="#ffd75e";g.fillText(S.msg,W/2,34)}
+}
+let hudText="";
+function hud(){
+  if(!S)return;const gs=S.guns[S.cur],st=stats(S.cur);
+  const t=`${"❤".repeat(Math.max(0,S.hp))}${"♡".repeat(Math.max(0,S.maxHp-S.hp))}  💰${S.coin}  ${S.wave}일째\n🔫 ${st.name} Lv${gs.lv}${st.evo?"★":""}  ${S.p.rl>0?"장전 중":gs.ammo+"/"+st.mag}  🌱${S.crops.filter(c=>c.hp>0).length}/12`;
+  if(t!==hudText){$("hud").textContent=hudText=t;$("bBomb").textContent=`함성 ×${S.bombs}`}
+}
+function loop(now){
+  const dt=Math.min(.033,(now-last)/1000||0);last=now;
+  if(mode==="play"){
+    update(dt);shake-=dt;S.msgT-=dt;
+    for(const f of S.fx)f.t-=dt;S.fx=S.fx.filter(f=>f.t>0);
+  }
+  draw();hud();requestAnimationFrame(loop);
+}
+// ── 화면: 시작 · 상점 · 끝 ──
+function el(tag,text,parent,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;(parent||$("panel")).appendChild(e);return e}
+function btn(text,fn,parent,cls){const b=el("button",text,parent,cls);b.onclick=()=>{snd(700,.05);fn()};return b}
+function open(){const x=$("panel");x.innerHTML="";x.hidden=false;x.scrollTop=0;stickL=stickR=null;mouse.down=false}
+function title(){
+  mode="title";open();el("h1","🌽 탕탕 농장 🔫");
+  el("p","밤마다 몰려오는 녀석들에게서 밭 12칸을 지키세요. 작물이 모두 사라지거나 농부가 쓰러지면 끝!");
+  el("p","📱 화면 왼쪽을 끌면 이동, 오른쪽을 끌면 조준 사격. 손을 떼면 가까운 적을 자동 사격해요.\n💻 WASD 이동 · 마우스 사격 · Space 구르기 · Q 총 바꾸기 · R 장전 · E 함성").style.whiteSpace="pre-line";
+  el("p","구르는 동안은 무적! '허수아비 함성'은 적 총알을 지우고 적을 밀쳐내요.");
+  if(best)el("p",`🏆 최고 기록: ${best}일`);
+  btn("밭 지키러 가기",()=>{S=newState();startWave()},null,"big");
+  const a=btn("",()=>{autoFire=!autoFire;a.textContent=label()},null,"big"),label=()=>`자동 사격: ${autoFire?"켜짐":"꺼짐"}`;a.textContent=label();
+  const m=btn(mute?"소리: 꺼짐":"소리: 켜짐",()=>{mute=!mute;m.textContent=mute?"소리: 꺼짐":"소리: 켜짐"},null,"big");
+}
+function row(text,label,disabled,fn){
+  const r=el("div",null,null,"row");const d=el("div",text,r);d.style.whiteSpace="pre-line";
+  btn(label,fn,r).disabled=disabled;
+}
+function shop(tab,note){
+  mode="shop";open();const sc=shop.scroll||0;
+  el("h2","🏚 헛간 상점");if(note)el("p",note);el("p",`💰 ${S.coin}원`);
+  const tabs=el("div",null,null,"tabs");
+  for(const [k,n] of [["gun","총"],["mod","개조"],["farm","농장"]])btn(n,()=>shop(k),tabs,k===tab?"on":"");
+  const buy=(price,fn)=>{if(S.coin<price)return;S.coin-=price;fn();const y=$("panel").scrollTop;shop(tab,note);$("panel").scrollTop=y};
+  if(tab==="gun")for(const [id,d] of Object.entries(GUNS)){
+    const own=S.guns[id],st=stats(id);
+    const info=`피해 ${Math.round(st.dmg)}${st.n>1?"×"+st.n:""} · 탄창 ${st.mag} · 초당 ${(1/st.cd).toFixed(1)}발`;
+    if(!own)row(`${d.name}\n${d.desc}\n${info}`,`${d.price}원`,S.coin<d.price,()=>buy(d.price,()=>{S.guns[id]={lv:1,ammo:d.mag};S.cur=id}));
+    else{
+      const cost=Math.round((40+d.price*.4)*own.lv),max=own.lv>=5;
+      row(`${d.name} Lv${own.lv}${max?"★":""}${S.cur===id?" (장착)":""}\n${info}\n★Lv5 ${d.evo}`,max?"최대":`강화\n${cost}원`,max||S.coin<cost,()=>buy(cost,()=>own.lv++));
+      if(S.cur!==id)btn(`↑ ${d.name} 장착`,()=>{S.cur=id;const y=$("panel").scrollTop;shop(tab,note);$("panel").scrollTop=y},null,"big");
+    }
+  }
+  if(tab==="mod")for(const [k,m] of Object.entries(MODS)){
+    const n=mod(k),cost=Math.round(m.price*(1+n*.7)),max=n>=m.max;
+    row(`${m.name} (${n}/${m.max})\n${m.desc}`,max?"최대":`${cost}원`,max||S.coin<cost,()=>buy(cost,()=>S.mods[k]=n+1));
+  }
+  if(tab==="farm"){
+    const hurt=S.crops.filter(c=>c.hp<30).length,fix=hurt*6;
+    row(`밭 다시 심기\n상하거나 사라진 작물 ${hurt}칸 복구`,`${fix}원`,!hurt||S.coin<fix,()=>buy(fix,()=>S.crops.forEach(c=>c.hp=30)));
+    row(`새참\n체력 1 회복`,"20원",S.hp>=S.maxHp||S.coin<20,()=>buy(20,()=>S.hp++));
+    const hc=80+(S.maxHp-6)*50;
+    row(`산삼\n최대 체력 +1`,S.maxHp>=10?"최대":`${hc}원`,S.maxHp>=10||S.coin<hc,()=>buy(hc,()=>{S.maxHp++;S.hp++}));
+    const bc=60*(S.boots+1);
+    row(`고무장화 (${S.boots}/3)\n이동 속도 +10%, 구르기 빨라짐`,S.boots>=3?"최대":`${bc}원`,S.boots>=3||S.coin<bc,()=>buy(bc,()=>S.boots++));
+    row(`허수아비 함성 +1\n보유 ${S.bombs}개`,"35원",S.coin<35,()=>buy(35,()=>S.bombs++));
+    const sc2=120*(S.scare+1);
+    row(`총 든 허수아비 (${S.scare}/3)\n밭 위에서 자동 사격`,S.scare>=3?"최대":`${sc2}원`,S.scare>=3||S.coin<sc2,()=>buy(sc2,()=>S.scare++));
+  }
+  btn(`${S.wave+1}일째 밤 시작 ▶`,startWave,null,"big");
+}
+function gameOver(why){
+  if(mode!=="play")return;mode="over";
+  const days=S.wave-1;if(days>best){best=days;try{localStorage.setItem("farm-best",best)}catch(e){}}
+  open();el("h1","게임 끝");el("p",why);el("p",`버틴 날: ${days}일 · 최고 기록: ${best}일`);
+  btn("다시 하기",()=>{S=newState();startWave()},null,"big");btn("처음 화면",title,null,"big");
+}
+// 화면 비율에 맞춰 밭 크기를 정합니다
+function fit(){const r=$("area").getBoundingClientRect();if(!r.width||mode==="play")return;H=Math.round(W*r.height/r.width);cv.width=W;cv.height=H;g.imageSmoothingEnabled=false}
+addEventListener("resize",fit);
+fit();title();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
