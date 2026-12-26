@@ -25,10 +25,9 @@ input{display:block;width:100%;margin:10px 0}
 .corner{position:fixed;top:8px;width:auto;margin:0;padding:2px 8px;font-size:12px}
 #home{left:8px}#mute{right:8px}
 body.game main{padding-right:76px}
-#craftBtn{position:fixed;right:8px;top:45%;width:56px;margin:0;padding:6px 0;text-align:center;font-size:12px}
-#craftBtn svg{display:block;width:32px;height:32px;margin:auto}
-#craft{min-height:80vh;scroll-margin-top:52px}
-#craft h2{font-size:18px;color:#ffd75e;margin:32px 8px 8px}
+#side{position:fixed;right:8px;top:38%}
+#side button{width:58px;margin:0 0 10px;padding:6px 0;text-align:center;font-size:12px}
+#side img{display:block;width:40px;height:40px;margin:auto;image-rendering:pixelated}
 button.locked{opacity:.55}
 </style>
 </head>
@@ -42,10 +41,11 @@ button.locked{opacity:.55}
 <div class="box" id="stat"></div>
 <div class="box"><div id="log" aria-live="polite"></div><p id="text"></p></div>
 <div id="choices"></div>
-<section id="craft" hidden></section>
 </main>
-<button id="craftBtn" hidden aria-label="제작">
-<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#c98b4b" d="M1 6h14v3H1zM2 9h2v6H2zM12 9h2v6h-2z"/><path fill="#8a5a2b" d="M4 11h8v1H4z"/><path fill="#cfd3e0" d="M4 1h6v3H4z"/><path fill="#8a5a2b" d="M6 4h2v2H6z"/></svg>제작</button>
+<div id="side" hidden>
+<button id="craftBtn"><img src="img/bench.png" alt="">제작</button>
+<button id="dexBtn"><img src="img/book.png" alt="">도감</button>
+</div>
 <script>
 const $=id=>document.getElementById(id);
 
@@ -158,7 +158,7 @@ async function menu(){
     const g=s&&upgrade(s);
     button(g?`${i+1}번: 나무 ${g.wood}${g.items.includes("bench")?" · 제작대 있음":""}`:`${i+1}번: 비어 있음 (새 게임)`,()=>{
       slot=i;state=g||newGame();if(!g)save();
-      opened="";note="";$("home").hidden=false;render();scrollTo(0,0);
+      view="main";opened="";note="";$("home").hidden=false;render();scrollTo(0,0);
     });
     if(s)button(`${i+1}번 삭제`,()=>{if(confirm(`${i+1}번 저장을 지울까요?`)){put(i,null);menu()}});
   });
@@ -166,59 +166,141 @@ async function menu(){
 }
 
 // ── 생존 게임 ──
-const STATS={hp:20,힘:2,민첩:2,지혜:2}; // 모두 같은 고정 스테이터스
+const MAX_HP=100, MAX_FOOD=100, MAX_STR=30;
 const ITEMS={
   bench:{name:"제작대",cost:{wood:10},desc:"도구를 만드는 작업대. 만들면 새 제작법이 열려요."},
-  axe:{name:"나무 도끼",cost:{wood:6},need:"bench",desc:"나무를 캘 때마다 나무를 2개 더 얻어요."},
-  pick:{name:"나무 곡괭이",cost:{wood:8},need:"bench",desc:"돌을 캘 수 있게 돼요."},
-  bench2:{name:"제작대 2티어",cost:{wood:30,stone:20},need:"bench",locked:true,desc:"더 좋은 물건을 만드는 작업대. 아직은 만들 수 없어요."}
+  axe:{name:"나무 도끼",cost:{wood:6},need:"bench",desc:"나무 캐기 쿨타임 -4초"},
+  pick:{name:"나무 곡괭이",cost:{wood:8},need:"bench",desc:"돌과 광석을 캘 수 있어요."},
+  rod:{name:"낚시대",cost:{wood:8},need:"bench",desc:"물고기를 낚을 수 있어요."},
+  axe2:{name:"돌 도끼",cost:{wood:10,stone:8},need:"axe",desc:"나무 캐기 쿨타임 추가 -4초"},
+  pick2:{name:"돌 곡괭이",cost:{wood:10,stone:12},need:"pick",desc:"돌 캐기 쿨타임 -5초, 철광석 발견"},
+  bench2:{name:"제작대 2티어",cost:{wood:30,stone:20,iron:5},need:"bench",locked:true,desc:"더 좋은 물건을 만드는 작업대. 아직은 만들 수 없어요."}
 };
-const NAMES={wood:"나무",stone:"돌"};
-let opened="", note="";
-const newGame=()=>({wood:0,stone:0,items:[],log:""});
-// 예전(직업) 저장은 새 형식으로 처음부터 시작
-const upgrade=s=>Array.isArray(s.items)?s:newGame();
-function gather(key,label,bonus){
-  const d=1+Math.floor(Math.random()*20), total=d+STATS.힘, ok=d===20||(d!==1&&total>=8);
-  let n=ok?1+Math.floor(Math.random()*3)+bonus:0;
-  if(d===20)n*=2;
-  state[key]+=n;
-  state.log=`🎲 ${d} + 힘 ${STATS.힘} = ${total} (난이도 8)\n`+(ok?`${label} +${n}${d===20?" (대성공!)":""}`:"헛손질했다...");
+// 도감: w=나올 확률 비중, food=먹으면 차는 배고픔
+const DEX={
+  나무:{oak:{name:"참나무",w:5,info:"가장 흔한 나무"},pine:{name:"소나무",w:3,info:"향이 좋은 나무"},birch:{name:"자작나무",w:2,info:"껍질이 하얀 나무"}},
+  돌:{rock:{name:"조약돌",w:6,info:"흔한 돌"},granite:{name:"화강암",w:3,info:"단단한 돌"},lime:{name:"석회암",w:2,info:"밝은 색 돌"}},
+  광석:{coal:{name:"석탄",w:5,info:"나중에 연료로 쓰여요"},copper:{name:"구리광석",w:3,info:"나중에 도구 재료가 돼요"},iron:{name:"철광석",w:2,info:"돌 곡괭이로 발견. 제작대 2티어 재료"}},
+  물고기:{minnow:{name:"송사리",w:5,food:10,info:"작은 물고기"},carp:{name:"붕어",w:4,food:20,info:"흔한 민물고기"},salmon:{name:"연어",w:2,food:35,info:"살이 많은 물고기"},gold:{name:"황금잉어",w:.4,food:60,info:"아주 귀한 물고기"}}
+};
+const NAMES={wood:"나무",stone:"돌",iron:"철광석"};
+const ACTIONS={
+  wood:{label:"🪓 나무 캐기",base:15},
+  stone:{label:"⛏ 돌 캐기",base:20,need:"pick"},
+  fish:{label:"🎣 낚시",base:12,need:"rod"}
+};
+let view="main", opened="", note="", timer=0;
+const newGame=()=>({wood:0,stone:0,items:[],hp:MAX_HP,food:MAX_FOOD,str:1,xp:0,dex:{},fish:{},readyAt:0,wait:0,log:""});
+// 예전 저장은 가진 것을 유지하고, 직업 시절 저장은 처음부터
+const upgrade=s=>Array.isArray(s.items)?Object.assign(newGame(),s):newGame();
+const owns=id=>state.items.includes(id);
+function cooldown(kind){
+  let sec=ACTIONS[kind].base-state.str*.2;
+  if(kind==="wood")sec-=(owns("axe")?4:0)+(owns("axe2")?4:0);
+  if(kind==="stone")sec-=owns("pick2")?5:0;
+  if(!state.food)sec*=2;
+  return Math.max(1,sec);
 }
-const canMake=it=>!it.locked&&Object.entries(it.cost).every(([k,v])=>state[k]>=v);
+const remaining=()=>Math.max(0,Math.min(state.readyAt-Date.now(),state.wait))/1000;
+function pick(group,skip){
+  const list=Object.entries(DEX[group]).filter(([id])=>id!==skip);
+  let r=Math.random()*list.reduce((a,[,v])=>a+v.w,0);
+  for(const e of list){r-=e[1].w;if(r<=0)return e}
+  return list[list.length-1];
+}
+function found(id,n){state.dex[id]=(state.dex[id]||0)+n}
+function act(kind){
+  if(remaining()>0)return;
+  state.wait=cooldown(kind)*1000;state.readyAt=Date.now()+state.wait;
+  state.food=Math.max(0,state.food-2);
+  const d=1+Math.floor(Math.random()*20), lines=[`🎲 ${d}`+(d===20?" (대성공!)":"")];
+  if(d<=3)lines.push(kind==="fish"?"물고기가 도망갔다...":"헛손질했다...");
+  else if(kind==="fish"){
+    const [id,f]=pick("물고기"), n=d===20?2:1;
+    state.fish[id]=(state.fish[id]||0)+n;found(id,n);lines.push(`${f.name} +${n}`);
+  }else{
+    const n=(1+Math.floor(Math.random()*3))*(d===20?2:1);
+    const [id,t]=pick(kind==="wood"?"나무":"돌");
+    state[kind]+=n;found(id,n);lines.push(`${t.name}! ${NAMES[kind]} +${n}`);
+    if(kind==="stone"&&Math.random()<.3){
+      const [oid,o]=pick("광석",owns("pick2")?"":"iron");
+      found(oid,1);if(oid==="iron")state.iron=(state.iron||0)+1;
+      lines.push(`${o.name} +1`);
+    }
+  }
+  if(d>3&&++state.xp%10===0&&state.str<MAX_STR){state.str++;lines.push("💪 힘 +1")}
+  if(!state.food)lines.push("배가 고파서 쿨타임이 2배가 됐어요.");
+  state.log=lines.join("\n");save();render();
+}
+function eat(id){
+  const f=DEX.물고기[id];
+  if(!state.fish[id])return;
+  state.fish[id]--;state.food=Math.min(MAX_FOOD,state.food+f.food);
+  state.log=`냠냠! ${f.name} · 배고픔 +${f.food}`;save();render();
+}
+const canMake=it=>!it.locked&&Object.entries(it.cost).every(([k,v])=>(state[k]||0)>=v);
 function make(id){
   const it=ITEMS[id];
-  if(state.items.includes(id)||(it.need&&!state.items.includes(it.need))||!canMake(it))return;
+  if(owns(id)||(it.need&&!owns(it.need))||!canMake(it))return;
   for(const [k,v] of Object.entries(it.cost))state[k]-=v;
   state.items.push(id);note=`${it.name} 완성!`;save();render();
 }
-function game(on){document.body.classList.toggle("game",on);$("craft").hidden=!on;$("craftBtn").hidden=!on}
+function game(on){
+  document.body.classList.toggle("game",on);$("side").hidden=!on;
+  if(!on){clearInterval(timer);view="main"}
+}
+function show(v){view=view===v?"main":v;opened="";note="";render();scrollTo(0,0)}
+function box(text){
+  const d=document.createElement("div");d.className="box";
+  const t=document.createElement("div");t.style.whiteSpace="pre-line";t.textContent=text;
+  d.appendChild(t);$("choices").appendChild(d);return d;
+}
 function render(){
-  screen(`${user}　❤ ${STATS.hp}/${STATS.hp}　힘 ${STATS.힘}　민첩 ${STATS.민첩}　지혜 ${STATS.지혜}`,state.log,
-    `가방: 나무 ${state.wood}${state.stone?` · 돌 ${state.stone}`:""}`+
+  clearInterval(timer);game(true);
+  if(view==="craft")return renderCraft();
+  if(view==="dex")return renderDex();
+  screen(`${user}　❤ 체력 ${state.hp}/${MAX_HP}　🍖 배고픔 ${state.food}/${MAX_FOOD}　💪 힘 ${state.str}/${MAX_STR}`,state.log,
+    `가방: 나무 ${state.wood} · 돌 ${state.stone}${state.iron?` · 철광석 ${state.iron}`:""}`+
     (state.items.length?`\n만든 것: ${state.items.map(i=>ITEMS[i].name).join(", ")}`:""));
-  game(true);
-  button("🪓 나무 캐기",()=>{gather("wood","나무",state.items.includes("axe")?2:0);save();render()});
-  if(state.items.includes("pick"))button("⛏ 돌 캐기",()=>{gather("stone","돌",0);save();render()});
-  const box=$("craft");box.innerHTML="";
-  const h=document.createElement("h2");h.textContent="🔨 제작";box.appendChild(h);
-  const msg=document.createElement("p");msg.textContent=note;msg.setAttribute("aria-live","polite");box.appendChild(msg);
+  const list=[];
+  for(const [kind,a] of Object.entries(ACTIONS))
+    if(!a.need||owns(a.need))list.push([button(a.label,()=>act(kind)),kind,a]);
+  for(const [id,n] of Object.entries(state.fish))
+    if(n>0)button(`🐟 ${DEX.물고기[id].name} 먹기 (${n}마리, 배고픔 +${DEX.물고기[id].food})`,()=>eat(id));
+  const tick=()=>{
+    const left=remaining();
+    for(const [b,kind,a] of list){
+      b.disabled=left>0;
+      b.textContent=`▶ ${a.label} ${left>0?`(${left.toFixed(1)}초 남음)`:`(쿨타임 ${cooldown(kind).toFixed(1)}초)`}`;
+    }
+  };
+  tick();timer=setInterval(tick,100);
+}
+function renderCraft(){
+  screen("🔨 제작",note,`가방: 나무 ${state.wood} · 돌 ${state.stone} · 철광석 ${state.iron||0}`);
+  button("돌아가기",()=>show("main"));
   for(const [id,it] of Object.entries(ITEMS)){
-    if(it.need&&!state.items.includes(it.need))continue;
-    const done=state.items.includes(id);
-    const b=button(`${it.name}${done?" ✔":it.locked?" 🔒":""}`,()=>{opened=opened===id?"":id;note="";render()},box);
+    if(it.need&&!owns(it.need))continue;
+    const done=owns(id);
+    const b=button(`${it.name}${done?" ✔":it.locked?" 🔒":""}`,()=>{opened=opened===id?"":id;note="";render()});
     if(it.locked)b.className="locked";
     if(opened!==id)continue;
-    const d=document.createElement("div");d.className="box";box.appendChild(d);
-    const t=document.createElement("div");t.style.whiteSpace="pre-line";
-    t.textContent=`${it.desc}\n필요한 재료\n`+Object.entries(it.cost).map(([k,v])=>`· ${NAMES[k]} ${v}개 (보유 ${state[k]})`).join("\n");
-    d.appendChild(t);
+    const d=box(`${it.desc}\n필요한 재료\n`+Object.entries(it.cost).map(([k,v])=>`· ${NAMES[k]} ${v}개 (보유 ${state[k]||0})`).join("\n"));
     const m=button(done?"제작 완료":it.locked?"제작 불가":canMake(it)?"제작하기":"재료 부족",()=>make(id),d);
     m.disabled=done||!canMake(it);
   }
 }
+function renderDex(){
+  screen("📖 도감","","한 번이라도 얻은 것이 기록돼요.");
+  button("돌아가기",()=>show("main"));
+  for(const [group,list] of Object.entries(DEX)){
+    const all=Object.entries(list), have=all.filter(([id])=>state.dex[id]).length;
+    box(`【${group}】 ${have}/${all.length}\n`+all.map(([id,v])=>state.dex[id]?`· ${v.name} (${state.dex[id]}) - ${v.info}`:"· ???").join("\n"));
+  }
+}
 
-$("craftBtn").onclick=()=>{click();$("craft").scrollIntoView({behavior:"smooth"})};
+$("craftBtn").onclick=()=>{click();show("craft")};
+$("dexBtn").onclick=()=>{click();show("dex")};
 $("home").onclick=()=>{click();menu()};
 $("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"🔇 음소거":"🔊 소리";click()};
 background();
