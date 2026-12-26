@@ -19,10 +19,17 @@ h1{text-align:center;color:#ffd75e;font-size:22px;text-shadow:3px 3px #7a2e2e}
 #text{white-space:pre-line;margin:0}
 button,input{font:inherit;color:inherit;border:3px solid #8888b8;background:#2c2c4a;padding:10px}
 button{display:block;width:100%;margin:12px 0;text-align:left;cursor:pointer}
-button:hover,button:focus-visible{background:#ffd75e;color:#10101c}
+button:disabled{opacity:.5;cursor:default}
+button:not(:disabled):hover,button:focus-visible{background:#ffd75e;color:#10101c}
 input{display:block;width:100%;margin:10px 0}
 .corner{position:fixed;top:8px;width:auto;margin:0;padding:2px 8px;font-size:12px}
 #home{left:8px}#mute{right:8px}
+body.game main{padding-right:76px}
+#craftBtn{position:fixed;right:8px;top:45%;width:56px;margin:0;padding:6px 0;text-align:center;font-size:12px}
+#craftBtn svg{display:block;width:32px;height:32px;margin:auto}
+#craft{min-height:80vh;scroll-margin-top:52px}
+#craft h2{font-size:18px;color:#ffd75e;margin:32px 8px 8px}
+button.locked{opacity:.55}
 </style>
 </head>
 <body>
@@ -35,7 +42,10 @@ input{display:block;width:100%;margin:10px 0}
 <div class="box" id="stat"></div>
 <div class="box"><div id="log" aria-live="polite"></div><p id="text"></p></div>
 <div id="choices"></div>
+<section id="craft" hidden></section>
 </main>
+<button id="craftBtn" hidden aria-label="제작">
+<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#c98b4b" d="M1 6h14v3H1zM2 9h2v6H2zM12 9h2v6h-2z"/><path fill="#8a5a2b" d="M4 11h8v1H4z"/><path fill="#cfd3e0" d="M4 1h6v3H4z"/><path fill="#8a5a2b" d="M6 4h2v2H6z"/></svg>제작</button>
 <script>
 const $=id=>document.getElementById(id);
 
@@ -122,7 +132,7 @@ function field(type,hint){const i=document.createElement("input");i.type=type;i.
 
 let visit=0; // 늦게 도착한 응답이 화면을 덮지 않게
 function start(){
-  visit++;user=null;state=null;unsaved.clear();$("home").hidden=true;
+  game(false);visit++;user=null;state=null;unsaved.clear();$("home").hidden=true;
   screen("","","지구에 남은 생존자여, 이름을 알려주세요.\n같은 이름을 넣으면 어느 기기에서나 이어 할 수 있어요.\n(이름을 아는 사람은 누구나 열 수 있으니, 흔하지 않은 이름을 쓰세요.)");
   const n=field("text","이름");
   const enter=()=>{
@@ -134,7 +144,7 @@ function start(){
   button("시작하기",enter);
 }
 async function menu(){
-  const me=++visit;state=null;$("home").hidden=true;
+  game(false);const me=++visit;state=null;$("home").hidden=true;
   screen(`👤 ${user}`,"","불러오는 중...");
   let ok=await flush();
   if(ok)try{slots=await load(user)}catch(e){ok=false}
@@ -145,8 +155,10 @@ async function menu(){
   }
   screen(`👤 ${user}`,"","저장 칸을 고르세요.");
   slots.forEach((s,i)=>{
-    button(s?`${i+1}번: ${s.job} · ${Math.min(s.day,DAYS)}일차 · HP ${Math.max(0,s.hp)}${s.end?" (끝)":""}`:`${i+1}번: 비어 있음 (새 게임)`,()=>{
-      slot=i;if(s){state=s;$("home").hidden=false;render()}else pickJob();
+    const g=s&&upgrade(s);
+    button(g?`${i+1}번: 나무 ${g.wood}${g.items.includes("bench")?" · 제작대 있음":""}`:`${i+1}번: 비어 있음 (새 게임)`,()=>{
+      slot=i;state=g||newGame();if(!g)save();
+      opened="";note="";$("home").hidden=false;render();scrollTo(0,0);
     });
     if(s)button(`${i+1}번 삭제`,()=>{if(confirm(`${i+1}번 저장을 지울까요?`)){put(i,null);menu()}});
   });
@@ -154,62 +166,59 @@ async function menu(){
 }
 
 // ── 생존 게임 ──
-const DAYS=10; // 구조선이 오는 날
-const JOBS={
-  구조대원:{hp:20,힘:3,민첩:1,지혜:1},
-  탐험가:{hp:18,힘:1,민첩:3,지혜:1},
-  과학자:{hp:16,힘:0,민첩:2,지혜:3}
+const STATS={hp:20,힘:2,민첩:2,지혜:2}; // 모두 같은 고정 스테이터스
+const ITEMS={
+  bench:{name:"제작대",cost:{wood:10},desc:"도구를 만드는 작업대. 만들면 새 제작법이 열려요."},
+  axe:{name:"나무 도끼",cost:{wood:6},need:"bench",desc:"나무를 캘 때마다 나무를 2개 더 얻어요."},
+  pick:{name:"나무 곡괭이",cost:{wood:8},need:"bench",desc:"돌을 캘 수 있게 돼요."},
+  bench2:{name:"제작대 2티어",cost:{wood:30,stone:20},need:"bench",locked:true,desc:"더 좋은 물건을 만드는 작업대. 아직은 만들 수 없어요."}
 };
-const PLACES={
-  "폐허 도시 (식량)":{stat:"민첩",dc:11,item:"food",ok:"무너진 가게에서 통조림을 찾았다.",ng:"잔해가 무너져 다쳤다.",dmg:4},
-  "계곡 (물)":{stat:"지혜",dc:10,item:"water",ok:"맑은 물줄기를 찾아 물통을 채웠다.",ng:"길을 잃고 헤매다 다쳤다.",dmg:3},
-  "깊은 숲 (사냥)":{stat:"힘",dc:12,item:"food",ok:"사냥에 성공했다.",ng:"들개 떼에게 공격당했다.",dmg:5}
-};
-function pickJob(){
-  $("home").hidden=false;
-  screen(`👤 ${user}`,"",`대재난 이후의 지구. ${DAYS}일 뒤 잊힌 등대에 구조선이 온다.\n배고픔과 갈증이 0이 되면 체력이 줄어든다.\n직업을 고르세요.`);
-  for(const [job,j] of Object.entries(JOBS))
-    button(`${job} (HP ${j.hp} / 힘 ${j.힘} 민첩 ${j.민첩} 지혜 ${j.지혜})`,()=>{
-      state={job,hp:j.hp,day:1,hunger:6,thirst:6,food:1,water:1,med:1,log:"",end:""};save();render();
-    });
+const NAMES={wood:"나무",stone:"돌"};
+let opened="", note="";
+const newGame=()=>({wood:0,stone:0,items:[],log:""});
+// 예전(직업) 저장은 새 형식으로 처음부터 시작
+const upgrade=s=>Array.isArray(s.items)?s:newGame();
+function gather(key,label,bonus){
+  const d=1+Math.floor(Math.random()*20), total=d+STATS.힘, ok=d===20||(d!==1&&total>=8);
+  let n=ok?1+Math.floor(Math.random()*3)+bonus:0;
+  if(d===20)n*=2;
+  state[key]+=n;
+  state.log=`🎲 ${d} + 힘 ${STATS.힘} = ${total} (난이도 8)\n`+(ok?`${label} +${n}${d===20?" (대성공!)":""}`:"헛손질했다...");
 }
-function nextDay(){
-  state.hunger=Math.max(0,state.hunger-1);state.thirst=Math.max(0,state.thirst-2);
-  if(!state.hunger){state.hp-=3;state.log+="\n굶주림! HP -3"}
-  if(!state.thirst){state.hp-=4;state.log+="\n탈수! HP -4"}
-  state.day++;
-  if(state.hp<=0)state.end="눈앞이 어두워진다... [배드 엔딩]";
-  else if(state.day>DAYS)state.end="등대의 불빛을 따라 구조선이 도착했다! [생존 엔딩]";
+const canMake=it=>!it.locked&&Object.entries(it.cost).every(([k,v])=>state[k]>=v);
+function make(id){
+  const it=ITEMS[id];
+  if(state.items.includes(id)||(it.need&&!state.items.includes(it.need))||!canMake(it))return;
+  for(const [k,v] of Object.entries(it.cost))state[k]-=v;
+  state.items.push(id);note=`${it.name} 완성!`;save();render();
 }
-function explore(name){
-  const p=PLACES[name], mod=JOBS[state.job][p.stat];
-  const d=1+Math.floor(Math.random()*20), ok=d===20||(d!==1&&d+mod>=p.dc);
-  state.log=`🎲 ${d} + ${p.stat} ${mod} = ${d+mod} (난이도 ${p.dc})\n`;
-  if(ok){
-    const n=d===20?3:2;state[p.item]+=n;
-    state.log+=`${p.ok} ${p.item==="food"?"식량":"물"} +${n}`;
-    if(Math.random()<.25){state.med++;state.log+="\n구급약 +1"}
-  }else{state.hp-=p.dmg;state.log+=`${p.ng} HP -${p.dmg}`}
-  nextDay();
-}
-function use(item){
-  state[item]--;
-  if(item==="food"){state.hunger=Math.min(6,state.hunger+3);state.log="식량을 먹었다. 배고픔 +3"}
-  if(item==="water"){state.thirst=Math.min(6,state.thirst+4);state.log="물을 마셨다. 갈증 +4"}
-  if(item==="med"){state.hp=Math.min(JOBS[state.job].hp,state.hp+7);state.log="구급약을 썼다. HP +7"}
-}
+function game(on){document.body.classList.toggle("game",on);$("craft").hidden=!on;$("craftBtn").hidden=!on}
 function render(){
-  const j=JOBS[state.job], act=fn=>()=>{fn();save();render()};
-  screen(`${user} · ${state.job}　${Math.min(state.day,DAYS)}/${DAYS}일　❤ ${Math.max(0,state.hp)}/${j.hp}　🍖 ${state.hunger}/6　💧 ${state.thirst}/6`,
-    state.log, state.end||`가방: 식량 ${state.food} · 물 ${state.water} · 구급약 ${state.med}\n오늘은 무엇을 할까?`);
-  if(state.end){button("저장 칸 화면으로",menu);return}
-  for(const name in PLACES)button(`${name} 탐색 (하루)`,act(()=>explore(name)));
-  button("쉬기 (하루, HP +3)",act(()=>{state.hp=Math.min(j.hp,state.hp+3);state.log="휴식을 취했다. HP +3";nextDay()}));
-  if(state.food)button("식량 먹기",act(()=>use("food")));
-  if(state.water)button("물 마시기",act(()=>use("water")));
-  if(state.med)button("구급약 쓰기",act(()=>use("med")));
+  screen(`${user}　❤ ${STATS.hp}/${STATS.hp}　힘 ${STATS.힘}　민첩 ${STATS.민첩}　지혜 ${STATS.지혜}`,state.log,
+    `가방: 나무 ${state.wood}${state.stone?` · 돌 ${state.stone}`:""}`+
+    (state.items.length?`\n만든 것: ${state.items.map(i=>ITEMS[i].name).join(", ")}`:""));
+  game(true);
+  button("🪓 나무 캐기",()=>{gather("wood","나무",state.items.includes("axe")?2:0);save();render()});
+  if(state.items.includes("pick"))button("⛏ 돌 캐기",()=>{gather("stone","돌",0);save();render()});
+  const box=$("craft");box.innerHTML="";
+  const h=document.createElement("h2");h.textContent="🔨 제작";box.appendChild(h);
+  const msg=document.createElement("p");msg.textContent=note;msg.setAttribute("aria-live","polite");box.appendChild(msg);
+  for(const [id,it] of Object.entries(ITEMS)){
+    if(it.need&&!state.items.includes(it.need))continue;
+    const done=state.items.includes(id);
+    const b=button(`${it.name}${done?" ✔":it.locked?" 🔒":""}`,()=>{opened=opened===id?"":id;note="";render()},box);
+    if(it.locked)b.className="locked";
+    if(opened!==id)continue;
+    const d=document.createElement("div");d.className="box";box.appendChild(d);
+    const t=document.createElement("div");t.style.whiteSpace="pre-line";
+    t.textContent=`${it.desc}\n필요한 재료\n`+Object.entries(it.cost).map(([k,v])=>`· ${NAMES[k]} ${v}개 (보유 ${state[k]})`).join("\n");
+    d.appendChild(t);
+    const m=button(done?"제작 완료":it.locked?"제작 불가":canMake(it)?"제작하기":"재료 부족",()=>make(id),d);
+    m.disabled=done||!canMake(it);
+  }
 }
 
+$("craftBtn").onclick=()=>{click();$("craft").scrollIntoView({behavior:"smooth"})};
 $("home").onclick=()=>{click();menu()};
 $("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"🔇 음소거":"🔊 소리";click()};
 background();
