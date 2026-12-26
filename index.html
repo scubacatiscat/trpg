@@ -223,7 +223,7 @@ const ACTIONS={
   down:{label:"⬇ 10m 내려가기",base:2,need:"pick",explore:true}
 };
 let view="main", opened="", note="", timer=0;
-const newGame=()=>({wood:0,stone:0,coal:0,copper:0,iron:0,diamond:0,grass:0,cloth:0,depth:0,obsidian:0,meteor:0,v:2,items:[],hp:MAX_HP,food:MAX_FOOD,str:1,xp:0,dex:{},fish:{},readyAt:0,wait:0,log:""});
+const newGame=()=>({wood:0,stone:0,coal:0,copper:0,iron:0,diamond:0,grass:0,cloth:0,depth:0,downAt:0,obsidian:0,meteor:0,v:2,items:[],hp:MAX_HP,food:MAX_FOOD,str:1,xp:0,dex:{},fish:{},readyAt:0,wait:0,log:""});
 // 예전 저장은 가진 것을 유지하고, 직업 시절 저장은 처음부터
 function upgrade(s){
   if(!Array.isArray(s.items))return newGame();
@@ -266,6 +266,17 @@ function pick(group,bonus=0,skip=[]){
   return list[list.length-1];
 }
 const lucky=v=>Math.random()*100<v;
+const DOWN_SEC=30;
+const waitLeft=kind=>kind==="down"?Math.max(0,Math.min(state.downAt-Date.now(),DOWN_SEC*1000))/1000:remaining();
+// 동굴 몬스터: 깊을수록 자주, 강하게. 힘과 곡괭이 티어가 도움
+function fight(lines){
+  const deep=state.depth, name=deep<30?"박쥐":deep<60?"슬라임":deep<90?"해골":"골렘";
+  const d=1+Math.floor(Math.random()*20), bonus=Math.floor(state.str/3)+level("pick")*2, dc=8+deep/10;
+  lines.push(`👾 ${name} 출현!`,`🎲 ${d} + ${bonus} = ${d+bonus} (난이도 ${dc})`);
+  if(d===20||(d!==1&&d+bonus>=dc)){lines.push(`${name} 퇴치 성공!`);state.xp++;return}
+  const dmg=8+deep/5;state.hp=Math.max(0,state.hp-dmg);lines.push(`공격당했다! 체력 -${dmg}`);
+  if(!state.hp){state.hp=30;state.depth=0;lines.push("쓰러졌다... 지상에서 눈을 떴어요. (체력 30)")}
+}
 // 아직 캘 수 없는 광석
 const locked=()=>[["diamond","pick2",30],["obsidian","pick3",60],["meteor","pick4",90]].filter(([,t,d])=>!owns(t)||state.depth<d).map(([id])=>id);
 // 한 번 시도할 때 나올 확률 (성공 17/20 포함)
@@ -284,13 +295,19 @@ function chance(group,id){
 const odds=p=>p?`1/${(1/p).toFixed(1).replace(/\.0$/,"")} (${(p*100).toFixed(1)}%)`:"지금은 안 나옴";
 function found(id,n){state.dex[id]=(state.dex[id]||0)+n}
 function act(kind){
-  if(remaining()>0||(kind==="down"&&state.depth>=MAX_DEPTH))return;
+  const need=ACTIONS[kind].need;
+  if(need&&!owns(need))return; // 도구 없이는 불가
+  if(waitLeft(kind)>0||(kind==="down"&&state.depth>=MAX_DEPTH))return;
   const l=luck(kind);
-  state.wait=cooldown(kind)*1000;state.readyAt=Date.now()+state.wait;
+  if(kind==="down")state.downAt=Date.now()+DOWN_SEC*1000;
+  else{state.wait=cooldown(kind)*1000;state.readyAt=Date.now()+state.wait}
+  if(state.food>50)state.hp=Math.min(MAX_HP,state.hp+2); // 배부르면 회복
   state.food=Math.max(0,state.food-2);
   const lines=[];
   if(kind==="down"){
     state.depth+=10;lines.push(`⬇ 깊이 ${state.depth}m · 행운 +${luck("cave")}%`);
+  }else if(kind==="cave"&&state.depth>0&&lucky(10+state.depth/5)){
+    fight(lines);
   }else{
     const d=1+Math.floor(Math.random()*20);
     lines.push(`🎲 ${d}`+(d===20?" (대성공!)":""));
@@ -322,8 +339,8 @@ function act(kind){
 function eat(id){
   const f=DEX.물고기[id];
   if(!state.fish[id])return;
-  state.fish[id]--;state.food=Math.min(MAX_FOOD,state.food+f.food);
-  state.log=`냠냠! ${f.name} · 배고픔 +${f.food}`;save();render();
+  state.fish[id]--;state.food=Math.min(MAX_FOOD,state.food+f.food);state.hp=Math.min(MAX_HP,state.hp+Math.round(f.food/2));
+  state.log=`냠냠! ${f.name} · 배고픔 +${f.food} · 체력 +${Math.round(f.food/2)}`;save();render();
 }
 const benchOk=it=>!it.bench||owns("bench"+it.bench);
 const canMake=it=>benchOk(it)&&Object.entries(it.cost).every(([k,v])=>(state[k]||0)>=v);
@@ -359,7 +376,7 @@ function render(){
   if(view==="dex")return renderDex();
   const exploring=view==="explore";
   screen(`${shown()}　❤ 체력 ${state.hp}/${MAX_HP}　🍖 배고픔 ${state.food}/${MAX_FOOD}　💪 힘 ${state.str}/${MAX_STR}`,state.log,
-    (exploring?(owns("shoes")?`숲: 나무 2배, 풀, 천\n동굴 깊이 ${state.depth}m · 행운 +${owns("pick")?luck("cave"):0}%\n(깊을수록 좋은 광석, 석탄 제외)\n`:"신발이 있어야 탐험할 수 있어요. 제작에서 만들어 보세요.\n"):"")+bag()+
+    (exploring?(owns("shoes")?`숲: 나무 2배, 풀, 천\n동굴 깊이 ${state.depth}m · 행운 +${owns("pick")?luck("cave"):0}%\n(깊을수록 좋은 광석, 석탄 제외 · 몬스터 주의)\n`:"신발이 있어야 탐험할 수 있어요. 제작에서 만들어 보세요.\n"):"")+bag()+
     (!exploring&&state.items.length?`\n만든 것: ${state.items.filter(i=>!(ITEMS[i].next&&owns(ITEMS[i].next))).map(i=>ITEMS[i].name).join(", ")}`:""));
   if(exploring)button("돌아가기",()=>show("main"));
   if(exploring&&!owns("shoes"))return;
@@ -372,10 +389,10 @@ function render(){
   }
   if(exploring&&state.depth>0)button("⬆ 지상으로 올라가기",()=>{state.depth=0;state.log="지상으로 올라왔어요.";save();render()});
   const tick=()=>{
-    const left=remaining();
     for(const [b,kind,a] of list){
+      const left=waitLeft(kind);
       b.disabled=left>0;
-      b.textContent=`▶ ${a.label} ${left>0?`(${left.toFixed(1)}초 남음)`:`(${cooldown(kind).toFixed(1)}초${kind!=="fish"&&kind!=="down"?` · 행운 ${luck(kind)}%`:""})`}`;
+      b.textContent=`▶ ${a.label} ${left>0?`(${left.toFixed(1)}초 남음)`:`(${(kind==="down"?DOWN_SEC:cooldown(kind)).toFixed(1)}초${kind!=="fish"&&kind!=="down"?` · 행운 ${luck(kind)}%`:""})`}`;
     }
   };
   tick();timer=setInterval(tick,100);
