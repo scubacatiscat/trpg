@@ -28,7 +28,8 @@ body.game main{padding:52px 68px 24px}
 #side{position:fixed;right:8px;top:38%}
 #foods{position:fixed;right:8px;top:44px;width:58px;max-height:calc(38% - 52px);overflow-y:auto;overscroll-behavior:contain}
 #foods button{margin:0 0 6px;padding:4px 0;text-align:center;font-size:11px;line-height:1.5;white-space:pre-line}
-#nick{left:50%;transform:translateX(-50%)}
+#nick{left:50%;transform:translateX(-50%);font-size:18px;padding:0 10px}
+#nick.off{text-decoration:line-through;text-decoration-thickness:3px;opacity:.7}
 #exploreBtn{position:fixed;left:6px;top:42%;width:58px;height:66px;margin:0;padding:0 0 3px;display:flex;align-items:flex-end;justify-content:center;text-align:center;font-size:12px;color:#fff;text-shadow:1px 1px #000,-1px -1px #000;background:#1b3358 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 18' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd75e' d='M11 2h3v3h-3z'/%3E%3Cpath fill='%23565680' d='M6 11h2V9h2V7h2v2h2v2h2v7H6z'/%3E%3Cpath fill='%231c1c30' d='M10 13h3v5h-3z'/%3E%3Cpath fill='%232f7a3a' d='M3 5h2v2h1v3h1v3H1v-3h1V7h1z'/%3E%3Cpath fill='%238a5a2b' d='M3 13h2v3H3z'/%3E%3Cpath fill='%233f9a48' d='M0 16h16v2H0z'/%3E%3C/svg%3E") center/cover;image-rendering:pixelated}
 #side button{width:58px;margin:0 0 10px;padding:6px 0;text-align:center;font-size:12px}
 #side img{display:block;width:40px;height:40px;margin:auto;image-rendering:pixelated}
@@ -40,7 +41,7 @@ button.locked{opacity:.55}
 <canvas id="earth" width="160" height="284"></canvas>
 <button class="corner" id="home" hidden>⌂ 메인</button>
 <button class="corner" id="mute">🔊 소리</button>
-<button class="corner" id="nick">🙈 이름 숨김</button>
+<button class="corner" id="nick" aria-label="이름 숨기기">👁</button>
 <main>
 <h1>⚔ 잊힌 등대 ⚔</h1>
 <div class="box" id="stat"></div>
@@ -140,7 +141,7 @@ function field(type,hint){const i=document.createElement("input");i.type=type;i.
 let hideName=false;
 try{hideName=localStorage.getItem("trpg-hide-name")==="1"}catch(e){}
 const shown=()=>hideName?"●●●":user;
-function nickLabel(){$("nick").textContent=hideName?"👁 이름 보기":"🙈 이름 숨김";const i=$("choices").querySelector("input");if(i)i.type=hideName?"password":"text"}
+function nickLabel(){$("nick").classList.toggle("off",hideName);$("nick").setAttribute("aria-label",hideName?"이름 보기":"이름 숨기기");const i=$("choices").querySelector("input");if(i)i.type=hideName?"password":"text"}
 let visit=0; // 늦게 도착한 응답이 화면을 덮지 않게
 function start(){
   game(false);visit++;user=null;state=null;unsaved.clear();$("home").hidden=true;
@@ -180,11 +181,17 @@ async function menu(){
 const MAX_HP=100, MAX_FOOD=100, MAX_STR=30;
 const ITEMS={
   bench:{name:"제작대",cost:{wood:10},desc:"도구를 만드는 작업대. 만들면 새 제작법이 열려요."},
-  shoes:{name:"신발",cost:{wood:12},need:"bench",desc:"숲과 동굴을 탐험할 수 있어요."},
-  axe:{name:"나무 도끼",cost:{wood:6},need:"bench",desc:"나무 캐기 쿨타임 -0.3초",next:"axe2"},
-  axe2:{name:"돌 도끼",cost:{wood:10,stone:8},need:"axe",desc:"나무 캐기 쿨타임 추가 -0.3초"},
+  shoes:{name:"나무 신발",cost:{wood:12},need:"bench",desc:"숲과 동굴을 탐험할 수 있어요.",next:"shoes2"},
+  shoes2:{name:"풀 신발",cost:{grass:12},need:"shoes",desc:"탐험이 더 빨라져요. 풀은 숲에서 채집해요.",next:"shoes3"},
+  shoes3:{name:"천 신발",cost:{cloth:6},need:"shoes2",desc:"탐험이 가장 빨라져요. 천은 숲에서 드물게 나와요."},
+  axe:{name:"나무 도끼",cost:{wood:6},need:"bench",desc:"나무를 더 잘 캐요.",next:"axe2"},
+  axe2:{name:"돌 도끼",cost:{wood:10,stone:8},need:"axe",desc:"나무를 더 잘 캐요.",next:"axe3"},
+  axe3:{name:"철 도끼",cost:{wood:10,iron:5},need:"axe2",desc:"나무를 더 잘 캐요. 철광석은 동굴에서.",next:"axe4"},
+  axe4:{name:"다이아 도끼",cost:{wood:10,diamond:3},need:"axe3",desc:"최고의 도끼."},
   pick:{name:"나무 곡괭이",cost:{wood:8},need:"bench",desc:"돌을 캐고, 동굴에서 광석을 캘 수 있어요.",next:"pick2"},
-  pick2:{name:"돌 곡괭이",cost:{wood:10,stone:12},need:"pick",desc:"돌 캐기 쿨타임 -0.3초, 동굴에서 철광석 발견"},
+  pick2:{name:"돌 곡괭이",cost:{wood:10,stone:12},need:"pick",desc:"동굴에서 철광석을 발견할 수 있어요.",next:"pick3"},
+  pick3:{name:"철 곡괭이",cost:{wood:10,iron:8},need:"pick2",desc:"동굴 30m 아래에서 다이아를 발견할 수 있어요.",next:"pick4"},
+  pick4:{name:"다이아 곡괭이",cost:{wood:10,diamond:5},need:"pick3",desc:"최고의 곡괭이."},
   rod:{name:"낚시대",cost:{wood:8},need:"bench",desc:"물고기를 낚을 수 있어요."},
   bench2:{name:"제작대 2티어",cost:{wood:30,stone:20,iron:5},need:"bench",locked:true,desc:"더 좋은 물건을 만드는 작업대. 아직은 만들 수 없어요."}
 };
@@ -192,57 +199,90 @@ const ITEMS={
 const DEX={
   나무:{oak:{name:"참나무",w:5,info:"가장 흔한 나무"},pine:{name:"소나무",w:3,info:"향이 좋은 나무"},birch:{name:"자작나무",w:2,info:"껍질이 하얀 나무"}},
   돌:{rock:{name:"조약돌",w:6,info:"흔한 돌"},granite:{name:"화강암",w:3,info:"단단한 돌"},lime:{name:"석회암",w:2,info:"밝은 색 돌"}},
-  광석:{coal:{name:"석탄",w:5,info:"나중에 연료로 쓰여요"},copper:{name:"구리광석",w:3,info:"나중에 도구 재료가 돼요"},iron:{name:"철광석",w:2,info:"동굴에서 돌 곡괭이로 발견. 제작대 2티어 재료"}},
+  광석:{coal:{name:"석탄",w:5,info:"나중에 연료로 쓰여요"},copper:{name:"구리광석",w:3,info:"나중에 도구 재료가 돼요"},diamond:{name:"다이아",w:.4,info:"철 곡괭이로 30m 아래에서 발견"},iron:{name:"철광석",w:2,info:"동굴에서 돌 곡괭이로 발견. 제작대 2티어 재료"}},
+  채집:{grass:{name:"풀",w:1,info:"숲에서 채집. 풀 신발 재료"},cloth:{name:"천",w:1,info:"숲에서 드물게 발견. 천 신발 재료"}},
   물고기:{minnow:{name:"송사리",w:5,food:10,info:"작은 물고기"},carp:{name:"붕어",w:4,food:20,info:"흔한 민물고기"},salmon:{name:"연어",w:2,food:35,info:"살이 많은 물고기"},gold:{name:"황금잉어",w:.4,food:60,info:"아주 귀한 물고기"}}
 };
-const NAMES={wood:"나무",stone:"돌",iron:"철광석"};
+const NAMES={wood:"나무",stone:"돌",iron:"철광석",diamond:"다이아",grass:"풀",cloth:"천"};
+const MAX_DEPTH=100;
 const ACTIONS={
   wood:{label:"🪓 나무 캐기",base:2},
   stone:{label:"⛏ 돌 캐기",base:2,need:"pick"},
   fish:{label:"🎣 낚시",base:2,need:"rod"},
   forest:{label:"🌲 숲 탐험",base:2,need:"shoes",explore:true},
-  cave:{label:"🕳 동굴 탐험",base:2,need:"pick",explore:true}
+  cave:{label:"⛏ 광석 캐기",base:2,need:"pick",explore:true},
+  down:{label:"⬇ 10m 내려가기",base:2,need:"pick",explore:true}
 };
 let view="main", opened="", note="", timer=0;
-const newGame=()=>({wood:0,stone:0,coal:0,copper:0,iron:0,items:[],hp:MAX_HP,food:MAX_FOOD,str:1,xp:0,dex:{},fish:{},readyAt:0,wait:0,log:""});
+const newGame=()=>({wood:0,stone:0,coal:0,copper:0,iron:0,diamond:0,grass:0,cloth:0,depth:0,items:[],hp:MAX_HP,food:MAX_FOOD,str:1,xp:0,dex:{},fish:{},readyAt:0,wait:0,log:""});
 // 예전 저장은 가진 것을 유지하고, 직업 시절 저장은 처음부터
 const upgrade=s=>Array.isArray(s.items)?Object.assign(newGame(),s):newGame();
 const owns=id=>state.items.includes(id);
 const replaced=id=>ITEMS[id].next&&owns(id); // 상위 도구 제작으로 교체
+// 도구·신발 단계 (0~4)
+const level=base=>[base,base+"2",base+"3",base+"4"].filter(owns).length;
+const TOOL={wood:"axe",forest:"axe",stone:"pick",cave:"pick",down:"pick"};
+const explores=kind=>!!ACTIONS[kind].explore;
 function cooldown(kind){
   let sec=ACTIONS[kind].base-(state.str-1)*.2;
-  if(kind==="wood"||kind==="forest")sec-=(owns("axe")?.3:0)+(owns("axe2")?.3:0);
-  if(kind==="stone"||kind==="cave")sec-=owns("pick2")?.3:0;
+  if(TOOL[kind])sec-=level(TOOL[kind])*.2;
+  if(explores(kind))sec-=level("shoes")*.2;
   if(!state.food)sec*=2;
   return Math.max(.5,sec);
 }
+// 행운(%): 도구 + 신발(탐험) + 동굴 깊이
+function luck(kind){
+  let v=[0,5,10,20,35][level(TOOL[kind]||"rod")]||0;
+  if(explores(kind))v+=[0,5,10,20][level("shoes")];
+  if(kind==="cave")v+=state.depth/2;
+  return v;
+}
 const remaining=()=>Math.max(0,Math.min(state.readyAt-Date.now(),state.wait))/1000;
-function pick(group,skip){
-  const list=Object.entries(DEX[group]).filter(([id])=>id!==skip);
-  let r=Math.random()*list.reduce((a,[,v])=>a+v.w,0);
-  for(const e of list){r-=e[1].w;if(r<=0)return e}
+// 첫 번째(가장 흔한 것, 광석은 석탄)는 행운의 영향을 받지 않음
+function pick(group,bonus=0,skip=[]){
+  const list=Object.entries(DEX[group]).map(([id,v],i)=>[id,v,v.w*(i?1+bonus/100:1)]).filter(([id])=>!skip.includes(id));
+  let r=Math.random()*list.reduce((a,e)=>a+e[2],0);
+  for(const e of list){r-=e[2];if(r<=0)return e}
   return list[list.length-1];
 }
+const lucky=v=>Math.random()*100<v;
 function found(id,n){state.dex[id]=(state.dex[id]||0)+n}
 function act(kind){
-  if(remaining()>0)return;
+  if(remaining()>0||(kind==="down"&&state.depth>=MAX_DEPTH))return;
+  const l=luck(kind);
   state.wait=cooldown(kind)*1000;state.readyAt=Date.now()+state.wait;
   state.food=Math.max(0,state.food-2);
-  const d=1+Math.floor(Math.random()*20), lines=[`🎲 ${d}`+(d===20?" (대성공!)":"")];
-  if(d<=3)lines.push(kind==="fish"?"물고기가 도망갔다...":"헛손질했다...");
-  else if(kind==="fish"){
-    const [id,f]=pick("물고기"), n=d===20?2:1;
-    state.fish[id]=(state.fish[id]||0)+n;found(id,n);lines.push(`${f.name} +${n}`);
-  }else if(kind==="cave"){
-    const [id,o]=pick("광석",owns("pick2")?"":"iron"), n=d===20?2:1;
-    state[id]=(state[id]||0)+n;found(id,n);lines.push(`${o.name} +${n}`);
+  const lines=[];
+  if(kind==="down"){
+    state.depth+=10;lines.push(`⬇ 깊이 ${state.depth}m · 행운 +${luck("cave")}%`);
   }else{
-    const n=(1+Math.floor(Math.random()*3))*(d===20?2:1)*(kind==="forest"?2:1);
-    const res=kind==="stone"?"stone":"wood";
-    const [id,t]=pick(res==="wood"?"나무":"돌");
-    state[res]+=n;found(id,n);lines.push(`${t.name}! ${NAMES[res]} +${n}`);
+    const d=1+Math.floor(Math.random()*20);
+    lines.push(`🎲 ${d}`+(d===20?" (대성공!)":""));
+    const gain=(id,n)=>{state[id]=(state[id]||0)+n;found(id,n)};
+    if(d<=3)lines.push(kind==="fish"?"물고기가 도망갔다...":"헛손질했다...");
+    else if(kind==="fish"){
+      const [id,f]=pick("물고기"), n=d===20?2:1;
+      state.fish[id]=(state.fish[id]||0)+n;found(id,n);lines.push(`${f.name} +${n}`);
+    }else if(kind==="cave"){
+      const skip=[];
+      if(!owns("pick2"))skip.push("iron");
+      if(!owns("pick3")||state.depth<30)skip.push("diamond");
+      const [id,o]=pick("광석",l,skip);
+      const n=(d===20?2:1)+(id!=="coal"&&lucky(l)?1:0);
+      gain(id,n);lines.push(`${o.name} +${n}`);
+    }else{
+      const res=kind==="stone"?"stone":"wood";
+      const [id,t]=pick(res==="wood"?"나무":"돌",l);
+      let n=(1+Math.floor(Math.random()*3))*(d===20?2:1)*(kind==="forest"?2:1);
+      if(lucky(l)){n++;lines.push("🍀 행운!")}
+      state[res]+=n;found(id,n);lines.push(`${t.name}! ${NAMES[res]} +${n}`);
+      if(kind==="forest"){
+        if(lucky(60)){const g=1+Math.floor(Math.random()*3);gain("grass",g);lines.push(`풀 +${g}`)}
+        if(lucky(8*(1+l/100))){gain("cloth",1);lines.push("천 +1")}
+      }
+    }
+    if(d>3&&++state.xp%10===0&&state.str<MAX_STR){state.str++;lines.push("💪 힘 +1")}
   }
-  if(d>3&&++state.xp%10===0&&state.str<MAX_STR){state.str++;lines.push("💪 힘 +1")}
   if(!state.food)lines.push("배가 고파서 쿨타임이 2배가 됐어요.");
   state.log=lines.join("\n");save();render();
 }
@@ -278,28 +318,30 @@ function renderFoods(){
   f.scrollTop=top;
 }
 const bag=()=>`가방: 나무 ${state.wood} · 돌 ${state.stone}`+
-  ["coal:석탄","copper:구리광석","iron:철광석"].map(x=>x.split(":")).filter(([k])=>state[k]).map(([k,n])=>` · ${n} ${state[k]}`).join("");
+  ["grass:풀","cloth:천","coal:석탄","copper:구리광석","iron:철광석","diamond:다이아"].map(x=>x.split(":")).filter(([k])=>state[k]).map(([k,n])=>` · ${n} ${state[k]}`).join("");
 function render(){
   clearInterval(timer);game(true);renderFoods();
   if(view==="craft")return renderCraft();
   if(view==="dex")return renderDex();
   const exploring=view==="explore";
   screen(`${shown()}　❤ 체력 ${state.hp}/${MAX_HP}　🍖 배고픔 ${state.food}/${MAX_FOOD}　💪 힘 ${state.str}/${MAX_STR}`,state.log,
-    (exploring?(owns("shoes")?"어디로 가볼까?\n숲은 나무를 2배로, 동굴은 광석을 줘요.\n":"신발이 있어야 탐험할 수 있어요. 제작에서 만들어 보세요.\n"):"")+bag()+
+    (exploring?(owns("shoes")?`숲: 나무 2배, 풀, 천\n동굴 깊이 ${state.depth}m · 행운 +${owns("pick")?luck("cave"):0}%\n(깊을수록 좋은 광석, 석탄 제외)\n`:"신발이 있어야 탐험할 수 있어요. 제작에서 만들어 보세요.\n"):"")+bag()+
     (!exploring&&state.items.length?`\n만든 것: ${state.items.filter(i=>!(ITEMS[i].next&&owns(ITEMS[i].next))).map(i=>ITEMS[i].name).join(", ")}`:""));
   if(exploring)button("돌아가기",()=>show("main"));
   if(exploring&&!owns("shoes"))return;
   const list=[];
   for(const [kind,a] of Object.entries(ACTIONS)){
     if(!!a.explore!==exploring)continue;
+    if(kind==="down"&&(!owns("pick")||state.depth>=MAX_DEPTH))continue;
     if(a.need&&!owns(a.need)){if(kind==="cave")box("🕳 동굴은 곡괭이가 있어야 광석을 캘 수 있어요.");continue}
     list.push([button(a.label,()=>act(kind)),kind,a]);
   }
+  if(exploring&&state.depth>0)button("⬆ 지상으로 올라가기",()=>{state.depth=0;state.log="지상으로 올라왔어요.";save();render()});
   const tick=()=>{
     const left=remaining();
     for(const [b,kind,a] of list){
       b.disabled=left>0;
-      b.textContent=`▶ ${a.label} ${left>0?`(${left.toFixed(1)}초 남음)`:`(쿨타임 ${cooldown(kind).toFixed(1)}초)`}`;
+      b.textContent=`▶ ${a.label} ${left>0?`(${left.toFixed(1)}초 남음)`:`(${cooldown(kind).toFixed(1)}초${kind!=="fish"&&kind!=="down"?` · 행운 ${luck(kind)}%`:""})`}`;
     }
   };
   tick();timer=setInterval(tick,100);
@@ -313,7 +355,9 @@ function renderCraft(){
     const b=button(`${it.name}${done?" ✔":it.locked?" 🔒":""}`,()=>{opened=opened===id?"":id;note="";render()});
     if(it.locked)b.className="locked";
     if(opened!==id)continue;
-    const d=box(`${it.desc}\n필요한 재료\n`+Object.entries(it.cost).map(([k,v])=>`· ${NAMES[k]} ${v}개 (보유 ${state[k]||0})`).join("\n"));
+    const m2=id.match(/^(axe|pick|shoes)(\d?)$/), lv=m2?Number(m2[2]||1):0;
+    const effect=lv?`\n효과: ${m2[1]==="shoes"?"탐험 ":""}쿨타임 -${(lv*.2).toFixed(1)}초 · 행운 +${(m2[1]==="shoes"?[0,5,10,20]:[0,5,10,20,35])[lv]}%`:"";
+    const d=box(`${it.desc}${effect}\n필요한 재료\n`+Object.entries(it.cost).map(([k,v])=>`· ${NAMES[k]} ${v}개 (보유 ${state[k]||0})`).join("\n"));
     const m=button(done?"제작 완료":it.locked?"제작 불가":canMake(it)?"제작하기":"재료 부족",()=>make(id),d);
     m.disabled=done||!canMake(it);
   }
