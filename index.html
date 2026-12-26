@@ -169,11 +169,11 @@ async function menu(){
 const MAX_HP=100, MAX_FOOD=100, MAX_STR=30;
 const ITEMS={
   bench:{name:"제작대",cost:{wood:10},desc:"도구를 만드는 작업대. 만들면 새 제작법이 열려요."},
-  axe:{name:"나무 도끼",cost:{wood:6},need:"bench",desc:"나무 캐기 쿨타임 -4초"},
-  pick:{name:"나무 곡괭이",cost:{wood:8},need:"bench",desc:"돌과 광석을 캘 수 있어요."},
+  axe:{name:"나무 도끼",cost:{wood:6},need:"bench",desc:"나무 캐기 쿨타임 -0.3초",next:"axe2"},
+  axe2:{name:"돌 도끼",cost:{wood:10,stone:8},need:"axe",desc:"나무 캐기 쿨타임 추가 -0.3초"},
+  pick:{name:"나무 곡괭이",cost:{wood:8},need:"bench",desc:"돌과 광석을 캘 수 있어요.",next:"pick2"},
+  pick2:{name:"돌 곡괭이",cost:{wood:10,stone:12},need:"pick",desc:"돌 캐기 쿨타임 -0.3초, 철광석 발견"},
   rod:{name:"낚시대",cost:{wood:8},need:"bench",desc:"물고기를 낚을 수 있어요."},
-  axe2:{name:"돌 도끼",cost:{wood:10,stone:8},need:"axe",desc:"나무 캐기 쿨타임 추가 -4초"},
-  pick2:{name:"돌 곡괭이",cost:{wood:10,stone:12},need:"pick",desc:"돌 캐기 쿨타임 -5초, 철광석 발견"},
   bench2:{name:"제작대 2티어",cost:{wood:30,stone:20,iron:5},need:"bench",locked:true,desc:"더 좋은 물건을 만드는 작업대. 아직은 만들 수 없어요."}
 };
 // 도감: w=나올 확률 비중, food=먹으면 차는 배고픔
@@ -185,21 +185,22 @@ const DEX={
 };
 const NAMES={wood:"나무",stone:"돌",iron:"철광석"};
 const ACTIONS={
-  wood:{label:"🪓 나무 캐기",base:15},
-  stone:{label:"⛏ 돌 캐기",base:20,need:"pick"},
-  fish:{label:"🎣 낚시",base:12,need:"rod"}
+  wood:{label:"🪓 나무 캐기",base:2},
+  stone:{label:"⛏ 돌 캐기",base:2,need:"pick"},
+  fish:{label:"🎣 낚시",base:2,need:"rod"}
 };
 let view="main", opened="", note="", timer=0;
 const newGame=()=>({wood:0,stone:0,items:[],hp:MAX_HP,food:MAX_FOOD,str:1,xp:0,dex:{},fish:{},readyAt:0,wait:0,log:""});
 // 예전 저장은 가진 것을 유지하고, 직업 시절 저장은 처음부터
 const upgrade=s=>Array.isArray(s.items)?Object.assign(newGame(),s):newGame();
 const owns=id=>state.items.includes(id);
+const replaced=id=>ITEMS[id].next&&owns(id); // 상위 도구 제작으로 교체
 function cooldown(kind){
-  let sec=ACTIONS[kind].base-state.str*.2;
-  if(kind==="wood")sec-=(owns("axe")?4:0)+(owns("axe2")?4:0);
-  if(kind==="stone")sec-=owns("pick2")?5:0;
+  let sec=ACTIONS[kind].base-(state.str-1)*.2;
+  if(kind==="wood")sec-=(owns("axe")?.3:0)+(owns("axe2")?.3:0);
+  if(kind==="stone")sec-=owns("pick2")?.3:0;
   if(!state.food)sec*=2;
-  return Math.max(1,sec);
+  return Math.max(.5,sec);
 }
 const remaining=()=>Math.max(0,Math.min(state.readyAt-Date.now(),state.wait))/1000;
 function pick(group,skip){
@@ -261,7 +262,7 @@ function render(){
   if(view==="dex")return renderDex();
   screen(`${user}　❤ 체력 ${state.hp}/${MAX_HP}　🍖 배고픔 ${state.food}/${MAX_FOOD}　💪 힘 ${state.str}/${MAX_STR}`,state.log,
     `가방: 나무 ${state.wood} · 돌 ${state.stone}${state.iron?` · 철광석 ${state.iron}`:""}`+
-    (state.items.length?`\n만든 것: ${state.items.map(i=>ITEMS[i].name).join(", ")}`:""));
+    (state.items.length?`\n만든 것: ${state.items.filter(i=>!(ITEMS[i].next&&owns(ITEMS[i].next))).map(i=>ITEMS[i].name).join(", ")}`:""));
   const list=[];
   for(const [kind,a] of Object.entries(ACTIONS))
     if(!a.need||owns(a.need))list.push([button(a.label,()=>act(kind)),kind,a]);
@@ -280,7 +281,7 @@ function renderCraft(){
   screen("🔨 제작",note,`가방: 나무 ${state.wood} · 돌 ${state.stone} · 철광석 ${state.iron||0}`);
   button("돌아가기",()=>show("main"));
   for(const [id,it] of Object.entries(ITEMS)){
-    if(it.need&&!owns(it.need))continue;
+    if((it.need&&!owns(it.need))||replaced(id))continue;
     const done=owns(id);
     const b=button(`${it.name}${done?" ✔":it.locked?" 🔒":""}`,()=>{opened=opened===id?"":id;note="";render()});
     if(it.locked)b.className="locked";
