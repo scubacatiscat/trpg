@@ -111,24 +111,42 @@ function guestStep(dt){const k=Math.min(1,dt*14),me=players[1];
  for(const e of enemies){e.x=mod(e.x+wd(e.tx-e.x,WW)*k,WW);e.y=mod(e.y+wd(e.ty-e.y,HH)*k,HH)}
  for(const l of[shots,eshots])for(const b of l){b.x=mod(b.x+b.vx*dt,WW);b.y=mod(b.y+b.vy*dt,HH)}
  players.forEach((p,i)=>{let c=k;if(i===1&&!p.down){const m=Math.max(1,Math.hypot(input.mx,input.my));p.x=mod(p.x+input.mx/m*CH[p.ch].sp*dt,WW);p.y=mod(p.y+input.my/m*CH[p.ch].sp*dt,HH);c=Math.hypot(wd(p.tx-p.x,WW),wd(p.ty-p.y,HH))>120?1:Math.min(1,dt*(input.mx||input.my?3:10))}p.x=mod(p.x+wd(p.tx-p.x,WW)*c,WW);p.y=mod(p.y+wd(p.ty-p.y,HH)*c,HH)})}
-function peerError(e){const m={'peer-unavailable':'그 코드의 방이 없어요. 코드를 확인해 주세요','network':'연결 서버에 닿지 못했어요. 인터넷을 확인해 주세요','webrtc':'이 네트워크에서는 연결이 안 돼요. 다른 와이파이나 데이터로 해보세요'}[e.type]||'연결 오류가 났어요 ('+e.type+')';reset();lobby(m)}
-function reset(){const p=peer;peer=null;conn=null;state='menu';role=null;heard=0;players=[];enemies=[];shots=[];eshots=[];outFx=[];lastSeq=seq=0;if(p)p.destroy()}
-function lost(){if(!peer)return;reset();lobby('상대와의 연결이 끊겼어요')}
-function host(){audio();reset();role='host';const code=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
- menu(`<p>연결 서버에 접속하는 중…</p><button id="back">취소</button>`);$('back').onclick=()=>{reset();lobby()};
- peer=new Peer('fbcoop-'+code,window.PEER_OPTS||{});peer.on('error',peerError);
- peer.on('open',()=>{const url=location.origin+location.pathname+'?room='+code;menu(`<h1>방 코드</h1><div class="code" id="code">${code}</div><p>친구에게 코드나 링크를 보내세요.\n친구가 들어오면 바로 시작해요.\n이 화면을 켜 둬야 해요.</p><button class="big" id="copy">초대 링크 복사</button><button id="back">취소</button>`);$('back').onclick=()=>{reset();lobby()};$('copy').onclick=()=>navigator.clipboard.writeText(url).then(()=>$('copy').textContent='복사했어요!').catch(()=>$('copy').textContent=url)});
- peer.on('connection',c=>{if(conn){c.on('open',()=>c.close());return}conn=c;c.on('data',m=>{lastRecv=T;heard=performance.now();if(m.t==='hello'){if(state!=='play')start(myCh,CH[m.ch]?m.ch:'spark')}else if(m.t==='in'&&players[1]){const p=players[1];p.mx=+m.mx||0;p.my=+m.my||0;if(m.ds>p.ds){p.ds=m.ds;dash(p)}if(m.ss>p.ss){p.ss=m.ss;skill(p)}}});c.on('close',lost)})}
-function join(code){audio();code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5){lobby('코드 5글자를 입력해 주세요');return}reset();role='guest';input={mx:0,my:0,ds:0,ss:0};
- menu(`<p>방 ${code} 에 들어가는 중…</p><button id="back">취소</button>`);$('back').onclick=()=>{reset();lobby()};
- peer=new Peer(window.PEER_OPTS||{});peer.on('error',peerError);peer.on('open',()=>{const c=peer.connect('fbcoop-'+code);conn=c;c.on('open',()=>c.send({t:'hello',ch:myCh}));c.on('data',m=>{if(m.t==='s')apply(m)});c.on('close',lost)});
- const mine=peer;setTimeout(()=>{if(peer===mine&&state==='menu'){reset();lobby('연결이 안 돼요. 코드를 확인하거나 다른 네트워크로 해보세요')}},15000)}
+let room='',joinEnd=0,retryT=0;
+function reset(){const p=peer;clearTimeout(retryT);peer=null;conn=null;state='menu';role=null;heard=0;players=[];enemies=[];shots=[];eshots=[];outFx=[];lastSeq=seq=0;if(p)p.destroy()}
+function cancel(){reset();joinEnd=0;lobby()}
+function fail(msg){reset();joinEnd=0;lobby(msg)}
+function waiting(msg){const url=location.origin+location.pathname+'?room='+room;
+ menu(`<h1>방 코드</h1><div class="code" id="code">${room}</div><p>${msg||'친구에게 코드나 링크를 보내세요.\n친구가 들어오면 바로 시작해요.'}\n\n친구가 들어올 때는 이 화면이 켜져 있어야 해요.</p><button class="big" id="copy">초대 링크 보내기</button><button id="back">방 닫기</button>`);
+ $('back').onclick=cancel;$('copy').onclick=()=>{const copy=()=>navigator.clipboard.writeText(url).then(()=>$('copy').textContent='복사했어요!').catch(()=>$('copy').textContent=url);if(navigator.share)navigator.share({title:'FACETBREAK 협동',url}).catch(e=>{if(e.name!=='AbortError')copy()});else copy()}}
+/* 상대가 끊김: 방장은 같은 방에서 기다리고, 참가자는 다시 들어가기를 시도 */
+function lost(){if(!peer)return;
+ if(role==='host'){const c=conn;conn=null;heard=0;if(c)c.close();if(state!=='menu'){state='menu';players=[];enemies=[];shots=[];eshots=[];outFx=[];waiting('친구 연결이 끊겼어요.\n같은 링크로 다시 들어올 수 있어요.')}}
+ else{const code=room;reset();join(code)}}
+function openRoom(){const mine=peer=new Peer('fbcoop-'+room,window.PEER_OPTS||{});let opened=false;
+ const again=()=>{clearTimeout(retryT);retryT=setTimeout(()=>{if(peer!==mine)return;if(mine.destroyed||!opened){mine.destroy();conn=null;openRoom()}else if(mine.disconnected)mine.reconnect()},2000)};
+ mine.on('open',()=>{opened=true;if(state==='menu')waiting()});mine.on('disconnected',again);
+ mine.on('error',e=>{if(peer!==mine)return;if(['unavailable-id','network','server-error','socket-error','socket-closed','disconnected','webrtc'].includes(e.type))again();else fail('연결 오류가 났어요 ('+e.type+')')});
+ mine.on('connection',c=>{c.on('open',()=>{if(peer!==mine)return;if(conn&&conn!==c){if(state==='play'&&performance.now()-heard<5000){c.close();return}const old=conn;conn=c;old.close()}conn=c;heard=performance.now()});
+  c.on('data',m=>{if(conn!==c)return;lastRecv=T;heard=performance.now();if(m.t==='hello'){start(myCh,CH[m.ch]?m.ch:'spark')}else if(m.t==='in'&&players[1]){const p=players[1];p.mx=+m.mx||0;p.my=+m.my||0;if(m.ds>p.ds){p.ds=m.ds;dash(p)}if(m.ss>p.ss){p.ss=m.ss;skill(p)}}});
+  c.on('close',()=>{if(conn===c)lost()})})}
+function host(){audio();reset();role='host';room=sessionStorage.getItem('fbroom')||Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');sessionStorage.setItem('fbroom',room);
+ menu(`<p>연결 서버에 접속하는 중…</p><button id="back">취소</button>`);$('back').onclick=cancel;openRoom()}
+function join(code){audio();code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5){lobby('코드 5글자를 입력해 주세요');return}joinEnd=performance.now()+90000;attempt(code)}
+function attempt(code){reset();role='guest';room=code;input={mx:0,my:0,ds:0,ss:0};
+ menu(`<p>방 ${code} 에 들어가는 중…\n안 들어가지면 방장에게\n게임 화면을 켜 달라고 하세요.</p><button id="back">취소</button>`);$('back').onclick=cancel;
+ const mine=peer=new Peer(window.PEER_OPTS||{});
+ const retry=()=>{if(peer!==mine)return;if(performance.now()>joinEnd){fail('연결이 안 돼요. 방장 화면이 켜져 있는지, 코드가 맞는지 확인해 주세요');return}clearTimeout(retryT);retryT=setTimeout(()=>{if(peer===mine)attempt(code)},2500)};
+ retryT=setTimeout(retry,9000);
+ mine.on('error',retry);
+ mine.on('open',()=>{const c=mine.connect('fbcoop-'+code);conn=c;c.on('open',()=>{clearTimeout(retryT);heard=performance.now();c.send({t:'hello',ch:myCh})});c.on('data',m=>{if(peer===mine&&m.t==='s')apply(m)});c.on('close',()=>{if(peer===mine)lost()})})}
+/* 다른 앱에 갔다 돌아온 경우 */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;heard=heard&&performance.now();if(role==='host'&&peer){if(peer.destroyed)openRoom();else if(peer.disconnected)peer.reconnect()}});
 
 /* ---------- 메뉴 ---------- */
 function menu(html){const m=$('menu');m.style.display=html?'flex':'none';m.innerHTML=html||'';stick=null;for(const id of['dash','skill'])$(id).style.display=html?'none':'block'}
 function lobby(msg){const room=new URLSearchParams(location.search).get('room')||'';menu(`<h1>FACETBREAK 협동</h1><p>2인 시험판 · 웨이브 2개와 정사면체 보스</p>${Object.entries(CH).map(([k,c])=>`<button class="card${k===myCh?' on':''}" data-k="${k}" style="--c:${c.c}"><b>${c.n}</b><span>${c.d.replace('\n','<br>')}</span></button>`).join('')}<p style="color:#ff7b8a">${msg||''}</p><button class="big" id="host">방 만들기</button><input id="code" maxlength="5" placeholder="방 코드" autocomplete="off"><button class="big" id="join">참가하기</button><a href="../" style="color:#aeb6d9;font-size:13px">본 게임으로</a>`);
  $('code').value=room.slice(0,5);document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{myCh=b.dataset.k;document.querySelectorAll('[data-k]').forEach(o=>o.classList.toggle('on',o===b))});$('host').onclick=host;$('join').onclick=()=>join($('code').value)}
-function endScreen(){menu(`<h1>${result}</h1><p>도달 웨이브 ${wave}${role==='guest'?'\n방장이 다시 시작할 수 있어요':''}</p>${role==='host'?'<button class="big" id="again">같이 다시 하기</button>':''}<button id="quit">나가기</button>`);if(role==='host')$('again').onclick=()=>start(players[0].ch,players[1].ch);$('quit').onclick=()=>{reset();lobby()}}
+function endScreen(){menu(`<h1>${result}</h1><p>도달 웨이브 ${wave}${role==='guest'?'\n방장이 다시 시작할 수 있어요':''}</p>${role==='host'?'<button class="big" id="again">같이 다시 하기</button>':''}<button id="quit">나가기</button>`);if(role==='host')$('again').onclick=()=>start(players[0].ch,players[1].ch);$('quit').onclick=cancel}
 
 /* ---------- 입력 ---------- */
 let stick=null;const keys={};
@@ -183,9 +201,9 @@ function frame(ts){const dt=Math.min(.05,(ts-prev)/1000||0);prev=ts;T+=dt;
  shake*=Math.pow(.002,dt);flash-=dt*4;if(banner&&(banner.t+=dt)>1.8)banner=null;
  const me=players[role==='guest'?1:0];if(me){const v=me.ch+me.charge+(me.dashCd>0);if(v!==uiS){uiS=v;$('skill').innerHTML=CH[me.ch].skill+'<br><small>'+(me.charge>=100?'준비!':Math.floor(me.charge)+'%')+'</small>';$('skill').style.borderColor=CH[me.ch].c;$('dash').style.opacity=me.dashCd>0?.4:1}}
  draw(dt);requestAnimationFrame(frame)}
-addEventListener('pagehide',()=>{if(peer)peer.destroy()});
-/* 상대 신호가 12초 넘게 없으면 끊긴 것으로 봄 */
-setInterval(()=>{if(conn&&heard&&(state==='play'||state==='over')&&!document.hidden&&performance.now()-heard>12000)lost()},1000);
+addEventListener('pagehide',e=>{if(!e.persisted&&conn)conn.close()});
+/* 상대 신호가 30초 넘게 없으면 끊긴 것으로 봄 */
+setInterval(()=>{if(conn&&heard&&(state==='play'||state==='over')&&!document.hidden&&performance.now()-heard>30000)lost()},1000);
 lobby();requestAnimationFrame(frame);
 </script>
 </body>
