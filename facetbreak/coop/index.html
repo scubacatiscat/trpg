@@ -18,6 +18,9 @@ button{color:#fff;cursor:pointer;font-family:inherit;background:none;border:1px 
 .card{width:min(320px,100%);padding:10px 14px;border-radius:14px;border:2px solid var(--c);background:#0d1028;text-align:left;opacity:.55}
 .card.on{opacity:1;box-shadow:0 0 18px var(--c)}
 .card span{display:block;font-size:12px;color:#aeb6d9;margin-top:3px}
+#rooms{display:flex;flex-direction:column;gap:8px;width:min(320px,100%)}
+.room{padding:12px 14px;border-radius:14px;border:2px solid #ffd54a;background:#0d1028;text-align:left}
+.room:disabled{opacity:.4}
 input{width:200px;padding:12px;border-radius:14px;border:2px solid #4ef3ff;background:#0d1028;color:#fff;font-size:20px;text-align:center;text-transform:uppercase;-webkit-user-select:text;user-select:text;touch-action:auto}
 .code{font-size:40px;font-weight:900;letter-spacing:8px;color:#ffd54a;-webkit-user-select:text;user-select:text}
 </style>
@@ -26,7 +29,7 @@ input{width:200px;padding:12px;border-radius:14px;border:2px solid #4ef3ff;backg
 <canvas id="c"></canvas>
 <button class="btn" id="skill">특수</button><button class="btn" id="dash">대시</button>
 <div id="menu"></div>
-<script src="peerjs.min.js"></script>
+<script src="mqtt.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d'),TAU=Math.PI*2;
 const WW=900,HH=1600,rand=(a,b)=>a+Math.random()*(b-a),mod=(v,m)=>((v%m)+m)%m,wd=(d,m)=>mod(d+m/2,m)-m/2;
@@ -95,13 +98,54 @@ function sim(dt){
 function finish(s){state='over';result=s;send(snapshot());endScreen()}
 
 /* ---------- 통신 ---------- */
-let heard=0,peer=null,conn=null,seq=0,lastSeq=0,sendT=0,lastRecv=0,input={mx:0,my:0,ds:0,ss:0},myCh='spark';
-const R=v=>Math.round(v*10)/10;
+/* 폰끼리 직접 연결하지 않고 공개 중계 서버(MQTT)를 거친다 */
+const BROKERS=window.BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],PRE='facetbreak-coop-v1/';
+let heard=0,net=null,conn=null,seq=0,lastSeq=0,sendT=0,lastRecv=0,input={mx:0,my:0,ds:0,ss:0},myCh='spark',room='',gid='',guest='',beat=0,lobbyNets=[],lobbyT=0,rooms=new Map();
+const R=v=>Math.round(v*10)/10,rid=n=>Array.from({length:n},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
+let myName='';try{myName=localStorage.getItem('fbUser')||localStorage.getItem('fbNick')||'';if(!myName){myName='게스트'+(1000+Math.random()*9000|0);localStorage.setItem('fbNick',myName)}}catch(e){myName='게스트'}
+const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const snapshot=()=>({t:'s',q:++seq,state,result,wave,
  p:players.map(p=>[R(p.x),R(p.y),p.ch,R(p.hp),p.max,R(p.aim),R(p.inv),R(p.dashCd),Math.floor(p.charge),p.down?1:0,R(p.rev)]),
  e:enemies.map(e=>[e.id,e.k,R(e.x),R(e.y),R(e.hp/e.max),R(e.warn),R(e.wind),R(e.da)]),
  s:shots.map(b=>[R(b.x),R(b.y),Math.round(b.vx),Math.round(b.vy)]),b:eshots.map(b=>[R(b.x),R(b.y),Math.round(b.vx),Math.round(b.vy)]),f:outFx.splice(0)});
-function send(m){if(conn&&conn.open&&!(conn.dataChannel&&conn.dataChannel.bufferedAmount>150000))conn.send(m)}
+function pub(topic,m){if(net&&net.connected)net.publish(PRE+topic,JSON.stringify(m))}
+function send(m){if(conn)pub(conn,m)}
+const open=(url,will)=>mqtt.connect(url,{connectTimeout:8000,reconnectPeriod:2000,queueQoSZero:false,clientId:'fb_'+rid(12),will:will&&{topic:PRE+will[0],payload:JSON.stringify(will[1]),qos:0,retain:false}});
+const parse=b=>{try{return JSON.parse(b.toString())}catch(e){return null}};
+function stopLobby(){clearInterval(lobbyT);for(const c of lobbyNets)c.end(true);lobbyNets=[];rooms=new Map()}
+function reset(){if(net){if(role==='host'&&conn)pub(conn,{t:'bye'});if(role==='guest'&&conn)pub(conn,{t:'bye',g:gid});net.end(false);net=null}
+ clearInterval(beat);stopLobby();conn=null;guest='';state='menu';role=null;heard=0;players=[];enemies=[];shots=[];eshots=[];outFx=[];lastSeq=seq=0}
+function cancel(){reset();lobby()}
+function fail(msg){reset();lobby(msg)}
+function waiting(msg){menu(`<h1>${esc(myName)}의 방</h1><p>${msg||'친구가 방 목록에서 이 방을 누르면\n바로 시작해요.'}\n\n이 화면을 켜 둬야 해요.</p><button id="back">방 닫기</button>`);$('back').onclick=cancel}
+/* 상대가 끊김 */
+function lost(){if(role==='host'){conn=null;guest='';heard=0;if(state!=='menu'){state='menu';players=[];enemies=[];shots=[];eshots=[];outFx=[];waiting('친구 연결이 끊겼어요.\n방 목록에서 다시 들어올 수 있어요.')}}else if(role==='guest')fail('방장과의 연결이 끊겼어요')}
+function host(b=0){audio();reset();role='host';room=rid(5);
+ menu(`<p>중계 서버에 접속하는 중…</p><button id="back">취소</button>`);$('back').onclick=cancel;
+ const mine=net=open(BROKERS[b],['g/'+room+'/h',{t:'bye'}]);let ready=false;
+ const giveUp=setTimeout(()=>{if(net!==mine||ready)return;if(b+1<BROKERS.length)host(b+1);else fail('중계 서버에 닿지 못했어요. 인터넷을 확인해 주세요')},9000);
+ const announce=()=>pub('rooms/'+room,{name:myName,ch:myCh,busy:state!=='menu'||!!conn});
+ mine.on('connect',()=>{if(net!==mine)return;clearTimeout(giveUp);mine.subscribe(PRE+'g/'+room+'/c',()=>{if(net!==mine)return;if(!ready){ready=true;waiting()}announce()})});
+ beat=setInterval(announce,1500);
+ mine.on('message',(t,buf)=>{if(net!==mine)return;const m=parse(buf);if(!m)return;const h='g/'+room+'/h';
+  if(m.t==='hello'){if(guest&&m.g!==guest&&performance.now()-heard<8000){pub(h,{t:'full',g:m.g});return}if(guest===m.g&&state!=='menu')return;guest=m.g;conn=h;heard=performance.now();start(myCh,CH[m.ch]?m.ch:'spark');return}
+  if(m.g!==guest)return;if(m.t==='bye'){lost();return}heard=lastRecv=performance.now();lastRecv=T;
+  if(m.t==='in'&&players[1]){const p=players[1];p.mx=+m.mx||0;p.my=+m.my||0;if(m.ds>p.ds){p.ds=m.ds;dash(p)}if(m.ss>p.ss){p.ss=m.ss;skill(p)}}})}
+function join(code,b){audio();reset();role='guest';room=code;gid=rid(10);input={mx:0,my:0,ds:0,ss:0};
+ menu(`<p>방에 들어가는 중…</p><button id="back">취소</button>`);$('back').onclick=cancel;
+ const mine=net=open(BROKERS[b],['g/'+code+'/c',{t:'bye',g:gid}]),began=performance.now();let ok=false;
+ const hello=()=>{if(net!==mine||state!=='menu'||ok)return;if(performance.now()-began>20000){fail('방장이 응답하지 않아요. 방장 화면이 켜져 있는지 확인해 주세요');return}pub('g/'+code+'/c',{t:'hello',g:gid,ch:myCh})};
+ mine.on('connect',()=>{if(net!==mine)return;mine.subscribe(PRE+'g/'+code+'/h',()=>{if(net!==mine)return;conn='g/'+code+'/c';hello()})});
+ beat=setInterval(hello,1000);
+ mine.on('message',(t,buf)=>{if(net!==mine)return;const m=parse(buf);if(!m)return;
+  if(m.t==='s'){ok=true;heard=performance.now();try{apply(m)}catch(e){}}else if(m.t==='full'&&m.g===gid)fail('이미 다른 친구가 들어간 방이에요');else if(m.t==='bye')fail('방장이 방을 닫았어요')})}
+/* 로비: 두 중계 서버에 올라온 방을 모두 보여줌 */
+function watchRooms(){const since=performance.now();let shown=null;
+ BROKERS.forEach((url,b)=>{const c=open(url);lobbyNets.push(c);c.on('connect',()=>c.subscribe(PRE+'rooms/+'));c.on('message',(t,buf)=>{const code=t.split('/').pop(),m=parse(buf);if(m&&/^[A-Z0-9]{5}$/.test(code))rooms.set(code,{code,b,name:String(m.name).slice(0,12),ch:CH[m.ch]?m.ch:'spark',busy:!!m.busy,at:performance.now()})})});
+ const draw=()=>{const box=$('rooms');if(!box)return;const list=[...rooms.values()].filter(r=>performance.now()-r.at<5000).sort((a,b)=>a.busy-b.busy||a.code.localeCompare(b.code)).slice(0,20);
+  const html=list.length?list.map(r=>`<button class="room" data-r="${r.code}" ${r.busy?'disabled':''}><b>${esc(r.name)}의 방</b> · ${CH[r.ch].n}<br><small>${r.busy?'게임 중':'눌러서 들어가기'}</small></button>`).join(''):`<p>${lobbyNets.some(c=>c.connected)?'열린 방이 아직 없어요':performance.now()-since>10000?'중계 서버에 닿지 못해요. 인터넷을 확인해 주세요':'방을 찾는 중…'}</p>`;
+  if(html!==shown){shown=html;box.innerHTML=html;box.querySelectorAll('[data-r]').forEach(el=>el.onclick=()=>{const r=rooms.get(el.dataset.r);if(r)join(r.code,r.b)})}};
+ lobbyT=setInterval(draw,400);draw()}
 function apply(m){lastRecv=T;heard=performance.now();for(const f of m.f)play(f);if(m.q<lastSeq)return;lastSeq=m.q;const was=state;state=m.state;wave=m.wave;result=m.result;
  const old=players;players=m.p.map((a,i)=>{const n={x:a[0],y:a[1],tx:a[0],ty:a[1],ch:a[2],hp:a[3],max:a[4],aim:a[5],inv:a[6],dashCd:a[7],charge:a[8],down:!!a[9],rev:a[10]},o=old[i];if(o&&was==='play'){n.x=o.x;n.y=o.y}return n});
  const by=new Map(enemies.map(e=>[e.id,e]));enemies=m.e.map(a=>{const o=by.get(a[0]);return{id:a[0],k:a[1],x:o?o.x:a[2],y:o?o.y:a[3],tx:a[2],ty:a[3],hp:a[4],max:1,warn:a[5],wind:a[6],da:a[7],r:TYPES[a[1]].r}});
@@ -111,41 +155,13 @@ function guestStep(dt){const k=Math.min(1,dt*14),me=players[1];
  for(const e of enemies){e.x=mod(e.x+wd(e.tx-e.x,WW)*k,WW);e.y=mod(e.y+wd(e.ty-e.y,HH)*k,HH)}
  for(const l of[shots,eshots])for(const b of l){b.x=mod(b.x+b.vx*dt,WW);b.y=mod(b.y+b.vy*dt,HH)}
  players.forEach((p,i)=>{let c=k;if(i===1&&!p.down){const m=Math.max(1,Math.hypot(input.mx,input.my));p.x=mod(p.x+input.mx/m*CH[p.ch].sp*dt,WW);p.y=mod(p.y+input.my/m*CH[p.ch].sp*dt,HH);c=Math.hypot(wd(p.tx-p.x,WW),wd(p.ty-p.y,HH))>120?1:Math.min(1,dt*(input.mx||input.my?3:10))}p.x=mod(p.x+wd(p.tx-p.x,WW)*c,WW);p.y=mod(p.y+wd(p.ty-p.y,HH)*c,HH)})}
-let room='',joinEnd=0,retryT=0;
-function reset(){const p=peer;clearTimeout(retryT);peer=null;conn=null;state='menu';role=null;heard=0;players=[];enemies=[];shots=[];eshots=[];outFx=[];lastSeq=seq=0;if(p)p.destroy()}
-function cancel(){reset();joinEnd=0;lobby()}
-function fail(msg){reset();joinEnd=0;lobby(msg)}
-function waiting(msg){const url=location.origin+location.pathname+'?room='+room;
- menu(`<h1>방 코드</h1><div class="code" id="code">${room}</div><p>${msg||'친구에게 코드나 링크를 보내세요.\n친구가 들어오면 바로 시작해요.'}\n\n친구가 들어올 때는 이 화면이 켜져 있어야 해요.</p><button class="big" id="copy">초대 링크 보내기</button><button id="back">방 닫기</button>`);
- $('back').onclick=cancel;$('copy').onclick=()=>{const copy=()=>navigator.clipboard.writeText(url).then(()=>$('copy').textContent='복사했어요!').catch(()=>$('copy').textContent=url);if(navigator.share)navigator.share({title:'FACETBREAK 협동',url}).catch(e=>{if(e.name!=='AbortError')copy()});else copy()}}
-/* 상대가 끊김: 방장은 같은 방에서 기다리고, 참가자는 다시 들어가기를 시도 */
-function lost(){if(!peer)return;
- if(role==='host'){const c=conn;conn=null;heard=0;if(c)c.close();if(state!=='menu'){state='menu';players=[];enemies=[];shots=[];eshots=[];outFx=[];waiting('친구 연결이 끊겼어요.\n같은 링크로 다시 들어올 수 있어요.')}}
- else{const code=room;reset();join(code)}}
-function openRoom(){const mine=peer=new Peer('fbcoop-'+room,window.PEER_OPTS||{});let opened=false;
- const again=()=>{clearTimeout(retryT);retryT=setTimeout(()=>{if(peer!==mine)return;if(mine.destroyed||!opened){mine.destroy();conn=null;openRoom()}else if(mine.disconnected)mine.reconnect()},2000)};
- mine.on('open',()=>{opened=true;if(state==='menu')waiting()});mine.on('disconnected',again);
- mine.on('error',e=>{if(peer!==mine)return;if(['unavailable-id','network','server-error','socket-error','socket-closed','disconnected','webrtc'].includes(e.type))again();else fail('연결 오류가 났어요 ('+e.type+')')});
- mine.on('connection',c=>{c.on('open',()=>{if(peer!==mine)return;if(conn&&conn!==c){if(state==='play'&&performance.now()-heard<5000){c.close();return}const old=conn;conn=c;old.close()}conn=c;heard=performance.now()});
-  c.on('data',m=>{if(conn!==c)return;lastRecv=T;heard=performance.now();if(m.t==='hello'){start(myCh,CH[m.ch]?m.ch:'spark')}else if(m.t==='in'&&players[1]){const p=players[1];p.mx=+m.mx||0;p.my=+m.my||0;if(m.ds>p.ds){p.ds=m.ds;dash(p)}if(m.ss>p.ss){p.ss=m.ss;skill(p)}}});
-  c.on('close',()=>{if(conn===c)lost()})})}
-function host(){audio();reset();role='host';room=sessionStorage.getItem('fbroom')||Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');sessionStorage.setItem('fbroom',room);
- menu(`<p>연결 서버에 접속하는 중…</p><button id="back">취소</button>`);$('back').onclick=cancel;openRoom()}
-function join(code){audio();code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5){lobby('코드 5글자를 입력해 주세요');return}joinEnd=performance.now()+90000;attempt(code)}
-function attempt(code){reset();role='guest';room=code;input={mx:0,my:0,ds:0,ss:0};
- menu(`<p>방 ${code} 에 들어가는 중…\n안 들어가지면 방장에게\n게임 화면을 켜 달라고 하세요.</p><button id="back">취소</button>`);$('back').onclick=cancel;
- const mine=peer=new Peer(window.PEER_OPTS||{});
- const retry=()=>{if(peer!==mine)return;if(performance.now()>joinEnd){fail('연결이 안 돼요. 방장 화면이 켜져 있는지, 코드가 맞는지 확인해 주세요');return}clearTimeout(retryT);retryT=setTimeout(()=>{if(peer===mine)attempt(code)},2500)};
- retryT=setTimeout(retry,9000);
- mine.on('error',retry);
- mine.on('open',()=>{const c=mine.connect('fbcoop-'+code);conn=c;c.on('open',()=>{clearTimeout(retryT);heard=performance.now();c.send({t:'hello',ch:myCh})});c.on('data',m=>{if(peer===mine&&m.t==='s')apply(m)});c.on('close',()=>{if(peer===mine)lost()})})}
 /* 다른 앱에 갔다 돌아온 경우 */
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;heard=heard&&performance.now();if(role==='host'&&peer){if(peer.destroyed)openRoom();else if(peer.disconnected)peer.reconnect()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&heard)heard=performance.now()});
 
 /* ---------- 메뉴 ---------- */
 function menu(html){const m=$('menu');m.style.display=html?'flex':'none';m.innerHTML=html||'';stick=null;for(const id of['dash','skill'])$(id).style.display=html?'none':'block'}
-function lobby(msg){const room=new URLSearchParams(location.search).get('room')||'';menu(`<h1>FACETBREAK 협동</h1><p>2인 시험판 · 웨이브 2개와 정사면체 보스</p>${Object.entries(CH).map(([k,c])=>`<button class="card${k===myCh?' on':''}" data-k="${k}" style="--c:${c.c}"><b>${c.n}</b><span>${c.d.replace('\n','<br>')}</span></button>`).join('')}<p style="color:#ff7b8a">${msg||''}</p><button class="big" id="host">방 만들기</button><input id="code" maxlength="5" placeholder="방 코드" autocomplete="off"><button class="big" id="join">참가하기</button><a href="../" style="color:#aeb6d9;font-size:13px">본 게임으로</a>`);
- $('code').value=room.slice(0,5);document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{myCh=b.dataset.k;document.querySelectorAll('[data-k]').forEach(o=>o.classList.toggle('on',o===b))});$('host').onclick=host;$('join').onclick=()=>join($('code').value)}
+function lobby(msg){stopLobby();menu(`<h1>FACETBREAK 협동</h1><p>2인 시험판 · 웨이브 2개와 정사면체 보스\n내 이름: ${esc(myName)}</p>${Object.entries(CH).map(([k,c])=>`<button class="card${k===myCh?' on':''}" data-k="${k}" style="--c:${c.c}"><b>${c.n}</b><span>${c.d.replace('\n','<br>')}</span></button>`).join('')}<p style="color:#ff7b8a">${msg||''}</p><button class="big" id="host">방 만들기</button><b>열린 방</b><div id="rooms"></div><a href="../" style="color:#aeb6d9;font-size:13px">본 게임으로</a>`);
+ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{myCh=b.dataset.k;document.querySelectorAll('[data-k]').forEach(o=>o.classList.toggle('on',o===b))});$('host').onclick=()=>host();watchRooms()}
 function endScreen(){menu(`<h1>${result}</h1><p>도달 웨이브 ${wave}${role==='guest'?'\n방장이 다시 시작할 수 있어요':''}</p>${role==='host'?'<button class="big" id="again">같이 다시 하기</button>':''}<button id="quit">나가기</button>`);if(role==='host')$('again').onclick=()=>start(players[0].ch,players[1].ch);$('quit').onclick=cancel}
 
 /* ---------- 입력 ---------- */
@@ -194,14 +210,14 @@ function draw(dt){g.setTransform(DPR*S,0,0,DPR*S,0,0);g.globalCompositeOperation
 let prev=0,uiS='';
 function frame(ts){const dt=Math.min(.05,(ts-prev)/1000||0);prev=ts;T+=dt;
  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);if(stick){mx=stick.x;my=stick.y}
- if(role==='host'){if(state==='play'){players[0].mx=mx;players[0].my=my;if(T-lastRecv>1){players[1].mx=players[1].my=0}sim(dt)}sendT-=dt;if(conn&&players.length&&sendT<=0){sendT=.05;send(snapshot())}}
- else if(role==='guest'&&players.length){input.mx=mx;input.my=my;if(state==='play')guestStep(dt);sendT-=dt;if(sendT<=0){sendT=.033;send({t:'in',...input})}}
+ if(role==='host'){if(state==='play'){players[0].mx=mx;players[0].my=my;if(T-lastRecv>1){players[1].mx=players[1].my=0}sim(dt)}sendT-=dt;if(conn&&players.length&&sendT<=0){sendT=.066;send(snapshot())}}
+ else if(role==='guest'&&players.length){input.mx=mx;input.my=my;if(state==='play')guestStep(dt);sendT-=dt;if(sendT<=0){sendT=.05;send({t:'in',g:gid,...input})}}
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.05,dt);p.vy*=Math.pow(.05,dt);p.l-=dt}parts=parts.filter(p=>p.l>0);
  for(const l of[rings,texts,arcs])for(const o of l)o.t+=dt;rings=rings.filter(r=>r.t<r.d);texts=texts.filter(t=>t.t<.9);arcs=arcs.filter(a=>a.t<.2);for(const b of bolts)b.t-=dt;bolts=bolts.filter(b=>b.t>0);
  shake*=Math.pow(.002,dt);flash-=dt*4;if(banner&&(banner.t+=dt)>1.8)banner=null;
  const me=players[role==='guest'?1:0];if(me){const v=me.ch+me.charge+(me.dashCd>0);if(v!==uiS){uiS=v;$('skill').innerHTML=CH[me.ch].skill+'<br><small>'+(me.charge>=100?'준비!':Math.floor(me.charge)+'%')+'</small>';$('skill').style.borderColor=CH[me.ch].c;$('dash').style.opacity=me.dashCd>0?.4:1}}
  draw(dt);requestAnimationFrame(frame)}
-addEventListener('pagehide',e=>{if(!e.persisted&&conn)conn.close()});
+addEventListener('pagehide',e=>{if(!e.persisted)reset()});
 /* 상대 신호가 30초 넘게 없으면 끊긴 것으로 봄 */
 setInterval(()=>{if(conn&&heard&&(state==='play'||state==='over')&&!document.hidden&&performance.now()-heard>30000)lost()},1000);
 lobby();requestAnimationFrame(frame);
