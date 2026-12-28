@@ -283,7 +283,8 @@ function redeem(raw){const c=raw.toUpperCase().replace(/[^A-Z0-9]/g,'');
  return'없는 코드예요'}
 function codeScreen(msg){showScreen(`<h2>코드 입력</h2><input id="cin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="코드" style="width:min(300px,80vw);padding:14px;border-radius:14px;border:2px solid #4ef3ff;background:#0d1028;color:#fff;font-size:18px;text-align:center;-webkit-user-select:text;user-select:text;touch-action:auto"><p style="color:#ffd54a">${msg||''}</p><button class="big" id="use">사용하기</button><button class="opt" id="back">돌아가기</button>`);
  const go=()=>{const m=redeem($('cin').value);audioInit();snd('pick');codeScreen(m)};$('use').onclick=go;$('cin').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go()};$('back').onclick=title}
-const VER=4,NOTICES=[
+const VER=5,NOTICES=[
+ ['12월 28일 · 초반 보스 너프',['3·6·9웨이브 보스 체력 30~50% 감소','초반 보스 공격 간격 늘림']],
  ['12월 28일 · 보스전과 6차원',['보스전 모드: 12웨이브를 깨면 열림','30웨이브에 6차원 보스 등장','새 캐릭터: 광선 · 시간술사 · 차원술사','후반 캐릭터 가격 인상','도전 과제·공개 코드 포인트 하향','방패·도전 과제·사이트 아이콘 추가']],
  ['12월 28일 · 플레이 개선',['보스 BREAK: 게이지를 채우면 3.5초 기절, 피해 2배','아슬하게 피하면 점수와 충전 보너스','도전 과제와 포인트 보상 추가','강화 다시 뽑기 (한 판에 2번)','화면 밖 아이템·엘리트 방향 표시']],
  ['12월 28일 · 코드 업데이트',['코드 입력 기능 추가','공지를 모두 읽으면 선물 코드 공개','정사면체 너프: 체력·돌진·탄막 감소','상점·공지·코드 아이콘 교체']],
@@ -344,7 +345,7 @@ function drawSolid(e,r,alpha){const B=BOSSES[e.kind],col=e.hit>0?'#ffffff':B.c;g
  if(e.shield){g.strokeStyle=B.c;g.lineWidth=3;g.globalAlpha=.5+.3*Math.sin(T*14);poly(e.x,e.y,r*1.6,6,T);g.stroke();g.globalAlpha=1}}
 function breakSolid(e){const B=BOSSES[e.kind],P3=proj(B.s,e.r,e.t);for(const [i,j] of B.s.E){const a=P3[i],b=P3[j],x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,d=Math.hypot(x,y)||1,v=rand(100,330);parts.push({x:e.x+x,y:e.y+y,vx:x/d*v,vy:y/d*v,l:1.6,m:1.6,c:B.c,s:4,ln:Math.hypot(a[0]-b[0],a[1]-b[1]),a:Math.atan2(b[1]-a[1],b[0]-a[0]),va:rand(-7,7)})}}
 function eshot(x,y,a,v,c){if(ebullets.length<320)ebullets.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c})}
-function bossAI(e,dt){if(e.stun>0){e.stun-=dt;e.shield=false;if(Math.random()<dt*25)spark(e.x+rand(-e.r,e.r),e.y+rand(-e.r,e.r),'#ffffff',2,160,.4,3);if(e.stun<=0)e.cd=e.cd2=e.cd4=1;return}const B=BOSSES[e.kind],dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,aim=Math.atan2(dy,dx),rage=e.hp<e.max/2,fast=rage?.72:1;
+function bossAI(e,dt){if(e.stun>0){e.stun-=dt;e.shield=false;if(Math.random()<dt*25)spark(e.x+rand(-e.r,e.r),e.y+rand(-e.r,e.r),'#ffffff',2,160,.4,3);if(e.stun<=0)e.cd=e.cd2=e.cd4=1;return}const B=BOSSES[e.kind],dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,aim=Math.atan2(dy,dx),rage=e.hp<e.max/2,fast=(rage?.72:1)*(wave<=9?1.35:1);
  let move=TYPES.boss.sp*(rage?1.4:1);e.cd-=dt;e.cd2-=dt;e.shield=false;
  const ph=e.hp<e.max*.33?2:e.hp<e.max*.66?1:0;
  if(ph>e.ph){e.ph=ph;ebullets.length=0;hazards=[];e.cd=e.cd2=1.5;e.cd4=1;slow=1;quake(26);doFlash(.6,B.c);zoom=.1;snd('boss');for(let i=1;i<=3;i++)ring(e.x,e.y,B.c,i*170,.4+i*.25,24);push(e.x,e.y,1200,400);text(e.x,e.y-e.r-20,(ph+1)+'단계',B.c,38);drop(P.x+rand(-90,90),P.y+rand(-90,90))}
@@ -428,7 +429,7 @@ function startWave(){if(mode==='rush')wave+=3;else{wave++;stat('wave',wave,true)
 function spawn(type,x,y){if(mode==='rush'&&type!=='boss')return;const d=TYPES[type];if(x===undefined){const a=rand(0,TAU),q=rand(240,Math.max(330,Math.min(WW,HH)*.45));x=P.x+Math.cos(a)*q;y=P.y+Math.sin(a)*q}
  const isB=type==='boss',hp=d.hp*(1+(wave-1)*(isB?.32:.18));const e={type,x,y,vx:0,vy:0,hp,max:hp,r:d.r,c:d.c,warn:isB?1.6:.55,hit:0,t:rand(0,9),cd:rand(.8,2),blade:0,step:0,gx:0,gy:0,wind:0,dash:0,fuse:0,shield:false};
  if(!isB&&wave>=2&&Math.random()<.07){e.elite=true;e.hp=e.max=hp*3.2;e.r*=1.35}
- if(isB){e.hp=e.max=hp*6;e.t=0;e.ph=0;e.kind=bossKind(wave);e.c=BOSSES[e.kind].c;if(e.kind===0)e.hp=e.max=hp*3.5;if(BOSSES[e.kind].big){e.r=108;e.hp=e.max=hp*(BOSSES[e.kind].six?14:12);e.warn=2.4;slow=1.2;quake(30);doFlash(.5,e.c);zoom=.12;for(let i=1;i<=4;i++)ring(x,y,e.c,i*150,.6+i*.35,26)}e.cd2=2.5;e.spin=0;e.trail=0;e.lock=false;boss=e}enemies.push(e)}
+ if(isB){e.hp=e.max=hp*6;e.t=0;e.ph=0;e.kind=bossKind(wave);e.c=BOSSES[e.kind].c;if(e.kind===0)e.hp=e.max=hp*3.5;const early=wave<=9?[.7,.6,.5][wave/3-1]||1:1;if(BOSSES[e.kind].big){e.r=108;e.hp=e.max=hp*(BOSSES[e.kind].six?14:12);e.warn=2.4;slow=1.2;quake(30);doFlash(.5,e.c);zoom=.12;for(let i=1;i<=4;i++)ring(x,y,e.c,i*150,.6+i*.35,26)}e.hp=e.max=e.max*early;e.cd2=2.5;e.spin=0;e.trail=0;e.lock=false;boss=e}enemies.push(e)}
 
 /* ---------- 피해 / 처치 ---------- */
 function damage(e,d,ang,chain){if(e.hp<=0)return;const crit=Math.random()<.12;if(crit)d*=2;if(e.shield){d*=.25;ring(e.x,e.y,e.c,e.r*1.7,.15,3)}if(e.type==='boss'){if(e.stun>0)d*=2;else{e.brk=(e.brk||0)+d;if(e.brk>=e.max*.15)shatter(e)}}if(mode==='rush'&&e.type==='boss'&&!skillBusy())P.bomb=Math.min(100,P.bomb+Math.min(d,e.hp)/e.max*330*(P.chg||1));e.hp-=d;e.hit=.09;const k=e.type==='boss'?4:90/(e.r/13);e.vx+=Math.cos(ang)*k;e.vy+=Math.sin(ang)*k;
