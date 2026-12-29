@@ -229,6 +229,8 @@ function attack(t){const ch=P.ch,dist=Math.hypot(t.x-P.x,t.y-P.y)-t.r;
  if(ch==='mirror'){P.fire=P.rate;const n=2+P.multi+X(0);for(const back of[0,Math.PI])for(let i=0;i<n;i++)shoot(P.aim+back+(i-(n-1)/2)*.15,{g:'◆',pierce:P.pierce+1});P.recoil=4;snd('shot');return}
  if(ch==='watcher'){const seen=alive().map(e=>[Math.hypot(e.x-P.x,e.y-P.y)-e.r,e]).filter(q=>q[0]<430).sort((a,b)=>a[0]-b[0]).slice(0,2+P.multi+X(0));if(!seen.length)return;P.fire=P.rate*2.4;for(const[,e]of seen){bolt(P.x,P.y-20,e.x,e.y,'#ff9d2e');ring(e.x,e.y,'#ff9d2e',e.r*2.2,.25,4);damage(e,P.dmg*1.3,angTo(P.x,P.y,e),true)}snd('zap');return}
  if(ch==='dev'){P.fire=P.rate;const n=2+P.multi;for(let i=0;i<n;i++)shoot(P.aim+(i-(n-1)/2)*.16,{g:GLYPH[Math.random()*GLYPH.length|0],pierce:P.pierce+2});P.recoil=4;snd('shot');return}
+ if(ch==='farmer'){P.fire=P.rate;const n=P.multi;for(let i=0;i<n;i++)shoot(P.aim+(i-(n-1)/2)*.16,{g:'●',pierce:P.pierce});P.recoil=4;snd('shot');return}
+ if(ch==='immortal'){P.fire=P.rate;for(let i=0;i<P.multi;i++)shoot(P.aim+(i-(P.multi-1)/2)*.13+rand(-.025,.025));P.recoil=5;snd('shot');return}
  if(ch==='spark'||ch==='machine'){P.fire=P.rate;const m=ch==='machine';for(let i=0;i<P.multi;i++)shoot(P.aim+(i-(P.multi-1)/2)*(m?.3:.13)+rand(-.025,.025),m?{m:true,n:2+X(0),l:2.6+X(0)*.5,pow:1}:null);P.recoil=5;spark(P.x+Math.cos(P.aim)*20,P.y+Math.sin(P.aim)*20,CHARS[ch].c,3,160,.14,3);snd('shot')}
  else if(ch==='blade'){const R=110+P.multi*16+X(0)*20;if(dist>R)return;P.fire=P.rate*2.3;const half=1.25+P.multi*.2;arcs.push({a:P.aim,r:R,half,t:0,dir:arcs.length&&arcs[arcs.length-1].dir>0?-1:1});
   for(const e of alive()){const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<R+e.r&&Math.abs(wrapD(angTo(P.x,P.y,e)-P.aim,TAU))<half)damage(e,P.dmg*2.6,angTo(P.x,P.y,e),true)}
