@@ -2,7 +2,7 @@
 create extension if not exists pgcrypto with schema extensions;
 
 create table if not exists public.fb_players(
-  name text primary key, pass text not null, token uuid not null default gen_random_uuid(),
+  name text primary key, pass text not null, token uuid not null default gen_uuid(),
   banned boolean not null default false, until timestamptz, warn text, warns int not null default 0);
 create table if not exists public.fb_scores(
   name text references public.fb_players(name) on delete cascade, kind text, val int not null, at timestamptz not null default now(),
