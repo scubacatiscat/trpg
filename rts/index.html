@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>왕국의 불씨</title>
+<title>CINDERBRAND</title>
 <style>
 @font-face{font-family:G11;src:url(font/Galmuri11.woff2) format('woff2');font-display:swap}
 @font-face{font-family:G9;src:url(font/Galmuri9.woff2) format('woff2');font-display:swap}
@@ -284,9 +284,6 @@ const ART = {
   staff: ['.ccc.', 'cwwcc', 'cwccc', '.ccc.', '.yNy.', '..N..', '..n..', '..N..', '..n..', '..N..', '..n..', '..N..', '..n..']
 };
 function buildSprites() {
-  SPR.knight = walker(ART.knight, { c: 'd', b: 'n', len: 4 });
-  SPR.archer = walker(ART.archer, { c: 'n', b: 'k', len: 4 });
-  SPR.mage = walker(ART.mage, { c: 't', b: 'n', len: 2 });
   SPR.merchant = walker(ART.merchant, { c: 'n', b: 'k', len: 4 });
   SPR.smith = walker(ART.smith, { c: 'n', b: 'k', len: 4 });
   SPR.elder = walker(ART.elder, { c: 'x', b: 'n', len: 2 });
@@ -302,15 +299,9 @@ function buildSprites() {
   SPR.ghost = squishy(fromRows(ART.ghost, true));
   SPR.imp = squishy(fromRows(ART.imp, true));
   SPR.golem = squishy(fromRows(ART.golem, true));
-  SPR.treant = squishy(epx(fromRows(ART.treant, true)));
-  SPR.dknight = squishy(epx(fromRows(ART.dknight, true)));
-  SPR.giant = squishy(epx(epx(fromRows(ART.golem, true, { q: 'k', m: 'q', M: 'm', o: 'O', O: 'Y' }))));
-  SPR.dragon = flapper(epx(fromRows(ART.dragon, true)), 28);
-  SPR.sword = outline(fromRows(ART.sword));
-  SPR.bow = outline(fromRows(ART.bow));
-  SPR.staff = outline(fromRows(ART.staff));
   SPR.greatsword = outline(epx(fromRows(ART.sword, false, { w: 'w', S: 'c', s: 'b' })));
   SPR.skysword = outline(epx(epx(fromRows(ART.sword, false, { S: 'Y', s: 'y' }))));
+  buildBosses();
 }
 
 /* ===== 아이콘 ===== */
@@ -360,18 +351,46 @@ function iconCanvas(key) {
 }
 const urlCache = {};
 const iconURL = key => urlCache[key] || (urlCache[key] = iconCanvas(key).toDataURL());
-function itemIconURL(it, cls) {
+/* 원소 색으로 그리는 기술 그림: C 주색, H 밝은색, D 어두운색 */
+const GLYPH = {
+  spin: (p, C, H, D) => { p.a(8, 8, 7, C, 0, 4.4, 3); p.a(8, 8, 4, H, 3.1, 7.3, 2); p.r(7, 7, 2, 2, H); },
+  dash: (p, C, H, D) => { p.l(3, 12, 13, 2, C, 3); p.l(4, 11, 13, 2, H); p.r(0, 5, 6, 1, D); p.r(1, 8, 4, 1, C); p.r(6, 14, 7, 1, D); },
+  rain: (p, C, H, D) => { for (const [x, y] of [[2, 1], [7, 4], [12, 0]]) { p.r(x, y, 2, 8, C); p.r(x, y, 1, 8, H); p.r(x - 1, y + 2, 4, 1, D); p.r(x, y + 8, 1, 2, H); } p.r(1, 14, 14, 1, D); },
+  rage: (p, C, H, D) => { p.r(2, 9, 12, 4, C); p.r(2, 4, 2, 5, C); p.r(7, 2, 2, 7, H); p.r(12, 4, 2, 5, C); p.r(5, 7, 1, 2, C); p.r(10, 7, 1, 2, C); p.r(7, 10, 2, 2, D); p.r(2, 13, 12, 1, D); },
+  wave: (p, C, H, D) => { for (let i = 0; i < 3; i++) { p.a(2 + i * 4, 8, 6, i === 2 ? H : i ? C : D, -1.1, 1.1, 2); } },
+  pillar: (p, C, H, D) => { for (const [x, h] of [[1, 7], [6, 14], [11, 10]]) { p.r(x, 15 - h, 4, h, C); p.r(x + 1, 16 - h, 1, h - 2, H); p.r(x, 14, 4, 1, D); p.r(x + 1, 13 - h, 2, 2, H); } },
+  sun: (p, C, H, D) => { for (let i = 0; i < 8; i++) { const a = i * TAU / 8; p.l(8, 8, Math.round(8 + Math.cos(a) * 7), Math.round(8 + Math.sin(a) * 7), i % 2 ? D : C, i % 2 ? 1 : 2); } p.d(8, 8, 4, C); p.d(8, 8, 2, H); },
+  nova: (p, C, H, D) => { p.l(8, 1, 8, 15, C); p.l(1, 8, 15, 8, C); p.l(3, 3, 13, 13, D); p.l(13, 3, 3, 13, D); p.d(8, 8, 2, H); for (const [x, y] of [[6, 2], [10, 2], [6, 14], [10, 14], [2, 6], [2, 10], [14, 6], [14, 10]]) p.r(x, y, 1, 1, H); },
+  spears: (p, C, H, D) => { for (const [x, y] of [[1, 3], [8, 0], [14, 3]]) { p.l(8, 14, x, y, D); p.l(8, 13, x, y, C); p.r(x - 1, y, 3, 3, H); } },
+  bolt: (p, C, H, D) => { p.l(10, 0, 4, 7, C, 3); p.l(4, 7, 11, 8, C, 2); p.l(11, 8, 4, 15, C, 2); p.l(10, 1, 6, 6, H); p.r(1, 2, 2, 2, D); p.r(12, 12, 2, 2, D); },
+  twister: (p, C, H, D) => { for (let i = 0; i < 6; i++) { const w = 13 - i * 2; p.r(8 - Math.floor(w / 2) + (i % 2), 1 + i * 2.4 | 0, w, 2, i % 2 ? C : H); } p.r(7, 15, 2, 1, D); },
+  flurry: (p, C, H, D) => { p.l(1, 3, 13, 9, C); p.l(2, 12, 14, 3, H); p.l(5, 1, 9, 14, D); p.l(1, 8, 14, 12, C); p.l(3, 6, 13, 1, H); },
+  quake: (p, C, H, D) => { p.r(6, 0, 4, 7, H); p.r(5, 6, 6, 2, C); p.l(8, 9, 2, 15, D, 2); p.l(8, 9, 13, 15, D, 2); p.l(8, 9, 8, 15, C); p.r(1, 9, 3, 2, C); p.r(12, 9, 3, 2, C); },
+  rings: (p, C, H, D) => { p.a(8, 8, 7, D, 0, TAU, 1); p.a(8, 8, 5, C, 0, TAU, 1); p.a(8, 8, 2, H, 0, TAU, 2); },
+  cloud: (p, C, H, D) => { p.d(5, 9, 4, D); p.d(11, 9, 4, D); p.d(8, 6, 4, C); p.d(7, 5, 2, H); p.r(4, 14, 2, 1, C); p.r(9, 13, 2, 2, C); },
+  blink: (p, C, H, D) => { p.d(4, 11, 3, D); p.d(8, 8, 2, D); p.d(12, 4, 3, C); p.r(11, 3, 1, 1, H); p.r(13, 3, 1, 1, H); },
+  clone: (p, C, H, D) => { for (const [x, c] of [[0, D], [10, D], [5, C]]) { p.d(x + 3, 5, 3, c); p.r(x, 7, 7, 7, c); p.r(x + 2, 5, 1, 1, H); p.r(x + 4, 5, 1, 1, H); } },
+  void: (p, C, H, D) => { p.d(8, 8, 7, D); p.d(8, 8, 5, C); p.d(9, 7, 4, 'k'); p.r(3, 4, 1, 1, H); p.r(13, 11, 1, 1, H); },
+  heal: (p, C, H, D) => { p.a(8, 8, 7, D, 0, TAU); p.r(6, 3, 4, 10, C); p.r(3, 6, 10, 4, C); p.r(7, 4, 1, 8, H); p.r(4, 7, 8, 1, H); },
+  beam: (p, C, H, D) => { p.l(1, 14, 13, 2, D, 4); p.l(2, 13, 13, 2, C, 3); p.l(3, 12, 13, 2, H); p.d(3, 12, 2, H); },
+  sword: (p, C, H, D) => { p.r(7, 0, 2, 3, D); p.r(4, 3, 8, 2, C); p.r(6, 5, 4, 7, H); p.r(7, 12, 2, 1, H); p.l(1, 15, 5, 12, C); p.l(14, 15, 10, 12, C); p.r(3, 15, 10, 1, D); }
+};
+function glyphURL(glyph, el) {
+  const key = 'g' + glyph + el;
+  if (urlCache[key]) return urlCache[key];
+  const c = canvas(16, 16), E = ELEM[el];
+  GLYPH[glyph](painter(c.getContext('2d')), E.c, E.hi, E.dk);
+  return urlCache[key] = outline(c).toDataURL();
+}
+function itemIconURL(it) {
+  if (it.slot === 'weapon') return swordIconURL(it.sw || 0, it.rar === 4);
   const tier = clamp(Math.floor(it.il / 6), 0, 3);
-  const key = 'it' + it.slot + cls + tier + (it.rar === 4 ? 'L' : '');
+  const key = 'it' + it.slot + tier + (it.rar === 4 ? 'L' : '');
   if (urlCache[key]) return urlCache[key];
   const c = canvas(16, 16), p = painter(c.getContext('2d'));
   const L = it.rar === 4;
   const main = L ? 'O' : ['m', 'S', 'Y', 'c'][tier], sub = L ? 'r' : ['q', 's', 'y', 'T'][tier], hi = L ? 'Y' : 'w';
-  if (it.slot === 'weapon') {
-    if (cls === 'knight') { p.l(5, 9, 13, 1, main, 2); p.l(6, 8, 13, 1, hi); p.l(3, 7, 8, 12, 'y', 2); p.l(1, 13, 4, 10, 'n', 2); }
-    else if (cls === 'archer') { p.a(4, 12, 10, main, 4.6, 6.4, 2); p.l(4, 2, 14, 12, 'i'); p.r(10, 4, 3, 3, sub); }
-    else { p.l(2, 14, 10, 6, 'N', 2); p.d(11, 4, 3, main); p.r(10, 3, 1, 1, hi); p.r(8, 7, 3, 1, 'y'); }
-  } else if (it.slot === 'armor') {
+  if (it.slot === 'armor') {
     p.r(1, 3, 4, 4, main); p.r(11, 3, 4, 4, main); p.r(4, 3, 8, 11, sub); p.r(5, 4, 6, 8, main); p.r(6, 2, 4, 2, 'k'); p.r(5, 10, 6, 1, 'y'); p.r(7, 5, 2, 3, hi);
   } else if (it.slot === 'ring') {
     p.a(8, 10, 5, 'y', 0, TAU, 2); p.d(8, 4, 3, L ? 'o' : sub); p.r(7, 3, 2, 1, hi);
@@ -494,6 +513,332 @@ function buildGround() {
     for (let a = 0; a < TAU; a += .035) for (const rr of [74, 58]) R(x + Math.cos(a) * rr * 1.2, y + Math.sin(a) * rr * .8, 2, 2, c);
     for (let i = 0; i < 10; i++) { const a = i * TAU / 10; R(x + Math.cos(a) * 80 - 2, y + Math.sin(a) * 53 - 2, 5, 5, c); }
   }
+}
+/* ===== 원소와 검 ===== */
+const ELEM = {
+  steel: { n: '강철', c: '#cfd8e4', hi: '#ffffff', dk: '#6d7890', hood: ['#1d2136', '#323a5c', '#4d5a86'], scarf: '#e4661f' },
+  fire: { n: '화염', c: '#ff7a2a', hi: '#ffe27a', dk: '#a8241a', hood: ['#3a0f12', '#7a1f1c', '#b23a24'], scarf: '#ffc040' },
+  ice: { n: '냉기', c: '#7fd8ff', hi: '#e8fbff', dk: '#2a6ab0', hood: ['#14304a', '#24567e', '#3f86ac'], scarf: '#e8fbff' },
+  volt: { n: '번개', c: '#ffe14a', hi: '#fffbd0', dk: '#b07a10', hood: ['#26223a', '#453a5e', '#6a5a82'], scarf: '#ffe14a' },
+  wind: { n: '바람', c: '#8ff0c0', hi: '#eafff4', dk: '#2c8a70', hood: ['#10362f', '#1f5e4e', '#348a6c'], scarf: '#c8ffe4' },
+  earth: { n: '대지', c: '#d8a060', hi: '#ffe0b0', dk: '#7a4a28', hood: ['#2e1f16', '#543a26', '#7e5a38'], scarf: '#a8c060' },
+  venom: { n: '맹독', c: '#a8e040', hi: '#eaffa0', dk: '#4a7a18', hood: ['#1c2812', '#36481e', '#556a2a'], scarf: '#b060e0' },
+  shadow: { n: '그림자', c: '#b07cff', hi: '#e8d8ff', dk: '#4a2a80', hood: ['#0e0a16', '#1e1630', '#322450'], scarf: '#8a3ad0' },
+  light: { n: '성광', c: '#ffe9a0', hi: '#ffffff', dk: '#c89830', hood: ['#8a7a60', '#c8bc9c', '#eee6cc'], scarf: '#ffd040' }
+};
+const SHAPE = {
+  dagger: { n: '단검', len: 8, w: 3, cd: .4, range: 20, mult: .7, arc: 1.1, crit: 6 },
+  long: { n: '장검', len: 13, w: 3, cd: .56, range: 28, mult: 1, arc: 1.25, crit: 0 },
+  great: { n: '대검', len: 17, w: 5, cd: .86, range: 37, mult: 1.6, arc: 1.7, crit: 0 },
+  katana: { n: '태도', len: 16, w: 2, cd: .52, range: 31, mult: .9, arc: 1.3, crit: 10, curve: 2 },
+  rapier: { n: '세검', len: 16, w: 1, cd: .44, range: 36, mult: .78, arc: .55, crit: 8 },
+  saber: { n: '곡도', len: 12, w: 4, cd: .54, range: 27, mult: .95, arc: 1.9, crit: 2, curve: 4 },
+  cleaver: { n: '도끼검', len: 12, w: 6, cd: .74, range: 30, mult: 1.35, arc: 1.5, crit: 0, flat: 1 }
+};
+const SWORDS = [
+  ['steel', 'long', '견습 기사의 검'], ['steel', 'great', '성벽 대검'], ['steel', 'rapier', '은바늘'],
+  ['fire', 'saber', '불꽃 곡도'], ['fire', 'great', '용광로'], ['fire', 'dagger', '불씨 단도'],
+  ['ice', 'rapier', '고드름'], ['ice', 'katana', '서릿발'], ['ice', 'cleaver', '빙산 가르개'],
+  ['volt', 'katana', '벼락태도'], ['volt', 'dagger', '번쩍니'], ['volt', 'long', '천둥지기'],
+  ['wind', 'saber', '돌개바람'], ['wind', 'rapier', '휘파람'], ['wind', 'katana', '새벽바람'],
+  ['earth', 'cleaver', '바위 도끼검'], ['earth', 'great', '산울림'], ['earth', 'long', '뿌리검'],
+  ['venom', 'dagger', '독사의 이빨'], ['venom', 'saber', '늪 낫검'], ['venom', 'rapier', '말벌침'],
+  ['shadow', 'katana', '그믐'], ['shadow', 'dagger', '밤그늘'], ['shadow', 'cleaver', '처형인'],
+  ['light', 'long', '새벽의 서약'], ['light', 'great', '성좌'], ['light', 'rapier', '백합']
+].map(([el, sh, n], i) => ({ i, el, sh, n }));
+
+/* ===== 덩어리로 도트 빚기 ===== */
+const R4 = (a, b, c, d) => [a, b, c, d];
+let artSeed = 9;
+const arnd = () => (artSeed = (artSeed * 16807) % 2147483647) / 2147483647;
+function sculpt(w, h, fn) {
+  const c = canvas(w, h), g = c.getContext('2d');
+  const px = (x, y, col) => { g.fillStyle = col; g.fillRect(x | 0, y | 0, 1, 1); };
+  const shade = (ramp, l) => ramp[clamp(Math.floor(l * ramp.length), 0, ramp.length - 1)];
+  const api = {
+    px, g,
+    rect(x, y, W, H, col) { g.fillStyle = col; g.fillRect(x, y, W, H); },
+    /* 빛을 받는 둥근 덩어리 */
+    ball(cx, cy, rx, ry, ramp, rough = 0) {
+      const lobes = Array.from({ length: 24 }, () => 1 + (arnd() - .5) * rough);
+      for (let y = Math.floor(cy - ry * 1.4); y <= cy + ry * 1.4; y++) for (let x = Math.floor(cx - rx * 1.4); x <= cx + rx * 1.4; x++) {
+        const nx = (x + .5 - cx) / rx, ny = (y + .5 - cy) / ry, a = (Math.atan2(ny, nx) / TAU + .5) * 24;
+        const i = Math.floor(a) % 24, k = lerp(lobes[i], lobes[(i + 1) % 24], a % 1), r = Math.hypot(nx, ny) / k;
+        if (r > 1) continue;
+        const l = .46 - nx * .24 - ny * .4 + (1 - r * r) * .12 + (arnd() - .5) * .16 - (r > .82 && ny > .1 ? .2 : 0);
+        px(x, y, shade(ramp, l));
+      }
+    },
+    limb(x1, y1, x2, y2, r1, r2, ramp) {
+      const dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy || 1, m = Math.max(r1, r2) + 1;
+      for (let y = Math.floor(Math.min(y1, y2) - m); y <= Math.max(y1, y2) + m; y++) for (let x = Math.floor(Math.min(x1, x2) - m); x <= Math.max(x1, x2) + m; x++) {
+        const t = clamp(((x - x1) * dx + (y - y1) * dy) / L, 0, 1), ox = x - x1 - dx * t, oy = y - y1 - dy * t, r = lerp(r1, r2, t), d = Math.hypot(ox, oy);
+        if (d > r) continue;
+        px(x, y, shade(ramp, .5 - ox / r * .25 - oy / r * .32 + (arnd() - .5) * .18));
+      }
+    },
+    spike(x, y, ang, len, wid, col, hi) {
+      const c = Math.cos(ang), s = Math.sin(ang);
+      for (let i = 0; i <= len; i++) {
+        const hw = wid * (1 - i / len) / 2;
+        for (let j = -hw; j <= hw; j += .5) px(x + c * i - s * j, y + s * i + c * j, j < 0 && hi ? hi : col);
+      }
+    },
+    speck(x, y, W, H, col, n) {
+      const d = g.getImageData(0, 0, w, h).data;
+      for (let i = 0; i < n; i++) { const a = Math.floor(x + arnd() * W), b = Math.floor(y + arnd() * H); if (a >= 0 && b >= 0 && a < w && b < h && d[(b * w + a) * 4 + 3]) px(a, b, col); }
+    }
+  };
+  fn(api);
+  return outline(c);
+}
+/* 부위를 따로 흔들어 움직임을 만든다 */
+function rig(W, H, parts, frames = 8) {
+  const make = skip => Array.from({ length: frames }, (_, f) => {
+    const c = canvas(W, H), g = c.getContext('2d');
+    for (const p of parts) {
+      if (skip && p.tag === skip) continue;
+      const a = f / frames * TAU + (p.ph || 0);
+      const x = p.x + Math.round(Math.sin(a) * (p.ax || 0)), y = p.y + Math.round(Math.cos(a) * (p.ay || 0));
+      if (p.flip) { g.save(); g.translate(x + p.img.width, y); g.scale(-1, 1); g.drawImage(p.img, 0, 0); g.restore(); }
+      else g.drawImage(p.img, x, y);
+    }
+    return c;
+  });
+  const sp = sprite(make());
+  sp.fps = 1.1;
+  if (parts.some(p => p.tag === 'fist')) { sp.bare = sprite(make('fist')); sp.bare.fps = 1.1; }
+  return sp;
+}
+
+/* ===== 검 그리기 ===== */
+/* 검 한 자루를 (검신 방향, 가로 방향) 좌표로 그린다. 손에 든 그림과 아이콘이 함께 쓴다 */
+function swordPixels(sw, plot) {
+  const S = SHAPE[sw.sh], E = ELEM[sw.el], v = sw.i % 3, L = S.len, W = S.w;
+  for (let a = -4; a < 0; a++) plot(a, 0, a % 2 ? '#6e4226' : '#a56b3c');
+  plot(-5, 0, E.c); plot(-5, -1, E.dk);
+  const gw = Math.max(2, Math.ceil(W / 2) + 1);
+  const gold = v === 1 ? '#c8d0dc' : v === 2 ? '#e8b830' : '#b8862c';
+  for (let c = -gw; c <= gw; c++) { plot(0, c, gold); if (v === 2 && Math.abs(c) === gw) plot(1, c, gold); if (v === 1 && Math.abs(c) === gw) plot(-1, c, gold); }
+  plot(0, 0, E.hi);
+  for (let a = 1; a <= L; a++) {
+    const t = a / L;
+    let w = W, off = S.curve ? Math.round(t * t * S.curve) : 0;
+    if (S.flat) w = t < .35 ? 2 : W;
+    else if (a > L - W) w = Math.max(1, L - a + 1);
+    for (let k = 0; k < w; k++) {
+      const c = k - Math.floor((w - 1) / 2) + off;
+      let col = k === 0 ? E.hi : k === w - 1 && w > 1 ? E.dk : E.c;
+      if (w >= 5 && k === 2 && a % 4 < 2) col = E.dk;
+      if (w === 1 && a % 3 === 0) col = E.c;
+      plot(a, c, col);
+    }
+    if (v === 2 && W >= 3 && a % 5 === 2 && a < L - 3) { plot(a, off + Math.ceil(w / 2) + 1, E.c); }
+  }
+}
+const swordCache = {};
+function swordSprite(i) {
+  if (swordCache[i]) return swordCache[i];
+  const sw = SWORDS[i], L = SHAPE[sw.sh].len, c = canvas(17, L + 7), g = c.getContext('2d');
+  swordPixels(sw, (a, x, col) => { g.fillStyle = col; g.fillRect(8 + x, L - a, 1, 1); });
+  return swordCache[i] = outline(c);
+}
+function swordIconURL(i, legendary) {
+  const key = 'sw' + i + (legendary ? 'L' : '');
+  if (urlCache[key]) return urlCache[key];
+  const sw = SWORDS[i], L = SHAPE[sw.sh].len, n = Math.max(20, Math.round((L + 6) * .72) + 7);
+  const c = canvas(n, n), g = c.getContext('2d');
+  const o = Math.floor((n - (L + 6) * .72) / 2);
+  const P2 = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+  swordPixels(sw, (a, x, col) => {
+    const u = (a + 5) * .72, X = Math.round(o + u + x * .72), Y = Math.round(n - 1 - o - u + x * .72);
+    P2(X, Y, col); P2(X + 1, Y, col);
+  });
+  const out = outline(c, legendary ? '#ff9d2e' : '#150e12');
+  return urlCache[key] = out.toDataURL();
+}
+
+/* ===== 검사 ===== */
+const HOOD = [
+  '......HHH', '....HHIII', '...HIIIHH', '..HIIHHHH', '..HIHHkkk', '.HIHHkkkk', '.HHHkkkkk', '.HHHkkwkk',
+  '.hHHkkwkk', '.hHHhkkkk', '..hHHhhkk', '..hHIHHhh', '.hHHIHHHH', '.hHHHHHhH', 'hHHIHHHhH', 'hhHHhHHhh', '.hhhhhhhh'
+];
+const heroCache = {};
+function heroSprite(el) {
+  if (heroCache[el]) return heroCache[el];
+  const [h, H_, I] = ELEM[el].hood;
+  const body = fromRows(HOOD, true, { H: H_, I, h, w: ELEM[el].hi });
+  const W = body.width + 4, HH = body.height + 5;
+  const frame = (l, r, bob, lean = 0, sq = 0) => {
+    const c = canvas(W, HH), g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const leg = (x, lift) => { g.fillStyle = '#2a1e1c'; g.fillRect(x, HH - 6, 3, 5 - lift); g.fillStyle = '#6e4226'; g.fillRect(x, HH - 2 - lift, 4, 2); };
+    leg(W / 2 - 5, l); leg(W / 2 + 1, r);
+    for (let y = 0; y < body.height - sq; y++) {
+      const sy = Math.floor(y * body.height / (body.height - sq)), shift = Math.round(lean * (1 - y / body.height));
+      g.drawImage(body, 0, sy, body.width, 1, 2 + shift, y + bob + sq, body.width, 1);
+    }
+    return outline(c);
+  };
+  const sp = sprite([frame(0, 0, 0), frame(3, 0, 1, 1), frame(1, 0, 0, 1), frame(0, 3, 1, 1), frame(0, 1, 0, 1), frame(0, 0, 0, 0, 1), frame(2, 2, 2, 3, 2)]);
+  return heroCache[el] = sp;
+}
+
+/* ===== 우두머리 ===== */
+const RAMPS = {
+  rot: R4('#1c1226', '#2a2238', '#3d3a52', '#575a6c'), moss: R4('#33505a', '#4f7276', '#79a58c', '#a9c98c'), glow: R4('#7aa878', '#b8dc80', '#eef298', '#fbfcc8'),
+  bone: R4('#6e5a5c', '#a0927c', '#cfc89c', '#eee9b8'), meat: R4('#4a2a3c', '#744c58', '#a87868', '#d8a888'),
+  earth: R4('#1e1012', '#3a1f1a', '#5a3226', '#804c34'), sand: R4('#8a6444', '#b8906a', '#dcb88c', '#f4dcb0'), flame: R4('#a02818', '#e0541c', '#ff9a2a', '#ffe27a'),
+  ice: R4('#1c3a88', '#2f78d0', '#66c0f4', '#e4fbff'), steel: R4('#1c2032', '#343d58', '#586684', '#90a0bc'), blood: R4('#3a0c14', '#6e1a20', '#a82c28', '#e05a3a'),
+  wing: R4('#240a14', '#4a121e', '#7c2028', '#aa4030'), gold: R4('#6a4210', '#a87420', '#e0ac38', '#ffe27a'), storm: R4('#181430', '#332a58', '#554a86', '#8a80bc'), white: R4('#6a6080', '#a8a0c0', '#dcd8ec', '#ffffff')
+};
+/* 떠 있는 정령: 몸통, 머리, 분리된 두 주먹 */
+function elemental(ramp, style, eye) {
+  artSeed = 100 + style * 77;
+  const rough = [.3, .42, .22, .1][style];
+  const torso = sculpt(48, 46, a => {
+    a.ball(24, 15, 20, 12, ramp, rough); a.ball(24, 27, 12, 10, ramp, rough); a.ball(24, 37, 9, 7, ramp, rough);
+    a.ball(7, 13, 8, 8, ramp, rough); a.ball(41, 13, 8, 8, ramp, rough);
+    a.speck(4, 6, 40, 34, ramp[0], 90); a.speck(4, 6, 40, 34, ramp[3], 34);
+    if (style === 0) for (const [x, y] of [[16, 16], [24, 24], [31, 17]]) { a.spike(x, y, 1.7, 8, 2, ramp[0]); a.rect(x, y, 2, 1, eye); }
+    if (style === 2) { a.ball(24, 18, 6, 6, [ramp[2], ramp[3], '#fff2b0', '#ffffff']); }
+    if (style === 3) for (const [x, y, an] of [[6, 9, -2.2], [12, 5, -1.9], [42, 9, -.9], [36, 5, -1.2], [24, 30, 1.57]]) a.spike(x, y, an, 11, 6, ramp[1], ramp[3]);
+  });
+  const head = sculpt(28, 30, a => {
+    if (style === 2) for (let i = 0; i < 9; i++) a.spike(7 + i * 1.8, 14, -1.57 + (i - 4) * .12, 8 + arnd() * 6, 5, ramp[2], ramp[3]);
+    if (style === 3) for (let i = 0; i < 7; i++) a.spike(8 + i * 2, 16, -1.57 + (i - 3) * .28, 15 - Math.abs(i - 3) * 2, 6, ramp[1], ramp[3]);
+    a.ball(14, 18, 9, 10, ramp, rough * .6);
+    const k = '#1a0c10';
+    if (style === 1) { a.rect(9, 15, 3, 4, k); a.rect(16, 15, 3, 4, k); a.rect(13, 10, 2, 3, k); a.rect(12, 22, 4, 5, k); }
+    else { a.rect(9, 17, 3, 3, k); a.rect(16, 17, 3, 3, k); a.rect(10, 18, 2, 1, eye); a.rect(16, 18, 2, 1, eye); a.rect(11, 23, 6, style === 0 ? 3 : 2, k); if (style === 0) for (let x = 11; x < 17; x += 2) a.px(x, 23, ramp[3]); }
+  });
+  const fist = sculpt(22, 30, a => {
+    a.ball(11, 8, 6, 7, ramp, rough); a.ball(11, 19, 9, 8, ramp, rough);
+    for (let i = 0; i < 3; i++) { if (style === 3) a.spike(5 + i * 6, 22, 1.57 + (i - 1) * .3, 8, 5, ramp[1], ramp[3]); else a.limb(5 + i * 6, 22, 4 + i * 7, 27, 3, 2, ramp); }
+    a.speck(2, 2, 18, 24, ramp[0], 26);
+  });
+  const rubble = sculpt(8, 8, a => a.ball(4, 4, 3, 3, ramp, .5));
+  const sp = rig(104, 82, [
+    { img: rubble, x: 18, y: 12, ax: 3, ay: 4, ph: 1 }, { img: rubble, x: 82, y: 6, ax: 2, ay: 5, ph: 3 },
+    { img: torso, x: 27, y: 25, ay: 2 }, { img: head, x: 37, y: 4, ay: 3, ph: .9 },
+    { img: fist, x: 2, y: 34, ay: 5, ax: 1, ph: 2.2, tag: 'fist' }, { img: fist, x: 78, y: 34, ay: 5, ax: 1, ph: 3.8, flip: 1, tag: 'fist' }
+  ]);
+  sp.fist = fist;
+  return sp;
+}
+/* 이끼 갈기를 두른 썩은 짐승 (오른쪽을 본다) */
+function rotBeast() {
+  artSeed = 4242;
+  const { rot, moss, glow: gw, bone, meat } = RAMPS;
+  const back = sculpt(100, 88, a => {
+    a.limb(62, 68, 88, 76, 8, 4, rot); a.limb(88, 76, 96, 66, 4, 2, meat); a.limb(96, 66, 90, 60, 2, 1, meat);
+    a.limb(56, 58, 66, 82, 8, 5, rot); a.ball(68, 83, 8, 3, rot, .5);
+  });
+  const body = sculpt(100, 88, a => {
+    a.ball(36, 42, 27, 27, rot, .28); a.ball(50, 52, 22, 20, rot, .25); a.ball(20, 54, 15, 18, rot, .4);
+    for (let i = 0; i < 46; i++) { const x = 10 + arnd() * 42, y = 20 + arnd() * 38; a.spike(x, y, 1.9 + arnd() * .8, 7 + arnd() * 9, 4, rot[i % 3], rot[2]); }
+    for (const [x, y, x2, y2] of [[42, 44, 52, 60], [47, 40, 60, 54], [30, 30, 24, 42], [36, 62, 48, 70]]) a.limb(x, y, x2, y2, 2, 1.5, meat);
+    for (const [x, y, r] of [[16, 56, 6], [24, 64, 7], [20, 72, 5]]) { a.ball(x, y, r, r * .8, moss, .3); a.rect(x, y - 1, 2, 2, rot[0]); }
+  });
+  const mane = sculpt(100, 88, a => {
+    for (const [x, y, rx, ry] of [[34, 22, 18, 11], [20, 32, 11, 10], [48, 16, 12, 9]]) a.ball(x, y, rx, ry, moss, .55);
+    for (let i = 0; i < 16; i++) { const t = i / 16; a.spike(14 + t * 40, 32 - t * 20, -2.5 + t * 1.1 + (arnd() - .5) * .5, 8 + arnd() * 11, 5, i % 3 ? moss[2] : gw[1], gw[2]); }
+    for (let i = 0; i < 26; i++) a.spike(12 + arnd() * 36, 24 + arnd() * 18, 2 + arnd() * .6, 4 + arnd() * 7, 3, moss[i % 2], moss[2]);
+    a.speck(10, 4, 40, 24, gw[3], 26);
+  });
+  const arm = sculpt(100, 88, a => {
+    a.limb(44, 46, 30, 68, 9, 6, rot); a.limb(30, 68, 40, 82, 6, 5, meat);
+    for (let i = 0; i < 4; i++) a.spike(36 + i * 5, 80, 1 + i * .15, 8, 4, bone[1], bone[3]);
+    a.ball(30, 66, 6, 6, bone, .3); a.rect(32, 66, 2, 2, rot[0]);
+  });
+  const head = sculpt(48, 58, a => {
+    a.ball(20, 18, 15, 14, rot, .3);
+    a.limb(12, 6, 30, 4, 4, 3, meat); a.ball(22, 10, 12, 6, bone, .35); a.ball(14, 22, 6, 8, bone, .5);
+    a.ball(31, 24, 11, 10, meat, .2); a.ball(33, 22, 9, 8, bone, .15);
+    a.ball(34, 25, 4, 4, ['#140a18', '#140a18', '#140a18', '#2a1630']); a.rect(34, 24, 2, 2, '#ff7a50');
+    a.ball(31, 38, 10, 9, rot); a.limb(24, 34, 30, 47, 3, 3, meat); a.limb(30, 47, 42, 44, 3, 2, meat);
+    for (let i = 0; i < 4; i++) { a.spike(30 + i * 4, 31, 1.6, 5 - (i % 2), 3, bone[3]); a.spike(31 + i * 3.6, 45 - i * .4, -1.55, 4 + (i % 2), 3, bone[2]); }
+    for (let i = 0; i < 9; i++) a.spike(8 + arnd() * 18, 26 + arnd() * 8, 1.7 + arnd() * .5, 6 + arnd() * 9, 3, rot[1], rot[2]);
+  });
+  return rig(112, 94, [
+    { img: back, x: 6, y: 4 }, { img: body, x: 6, y: 4, ay: 1.4 }, { img: mane, x: 6, y: 4, ay: 2.2, ph: .8 },
+    { img: head, x: 58, y: 18, ay: 2.6, ax: 1, ph: 1.6 }, { img: arm, x: 8, y: 4, ay: 1, ph: 2.4 }
+  ]);
+}
+function graveKnight() {
+  artSeed = 777;
+  const { steel, blood, bone, gold, storm } = RAMPS;
+  const cape = sculpt(70, 74, a => { a.limb(35, 26, 20, 66, 12, 9, blood); a.limb(35, 26, 50, 66, 12, 9, blood); a.limb(35, 26, 35, 62, 13, 11, blood); for (let i = 0; i < 12; i++) a.spike(12 + i * 4, 66, 1.57, 4 + arnd() * 7, 4, blood[1]); });
+  const body = sculpt(70, 74, a => {
+    a.limb(28, 50, 25, 70, 6, 5, steel); a.limb(42, 50, 45, 70, 6, 5, steel);
+    a.ball(35, 40, 15, 16, steel); a.ball(35, 52, 11, 6, storm); a.rect(27, 49, 17, 2, gold[2]);
+    a.ball(16, 28, 11, 9, steel); a.ball(54, 28, 11, 9, steel);
+    for (const [x, an] of [[10, -2.2], [16, -1.8], [54, -1.35], [60, -.9]]) a.spike(x, 23, an, 12, 6, bone[1], bone[3]);
+    a.limb(35, 30, 35, 46, 2, 1, gold); a.limb(29, 35, 41, 35, 1.5, 1.5, gold);
+  });
+  const head = sculpt(30, 30, a => {
+    a.ball(15, 17, 9, 10, steel); a.spike(9, 11, -2.3, 11, 6, bone[1], bone[3]); a.spike(21, 11, -.85, 11, 6, bone[1], bone[3]);
+    a.rect(9, 16, 13, 4, '#0c0a14'); a.rect(10, 17, 3, 2, '#7ae8ff'); a.rect(18, 17, 3, 2, '#7ae8ff'); a.rect(15, 14, 1, 12, steel[0]);
+  });
+  const blade = sculpt(18, 62, a => { a.limb(9, 46, 9, 8, 4, 4, ['#1c3a5a', '#3a7aa0', '#8ad0e8', '#e8fbff']); a.spike(9, 9, -1.57, 8, 9, '#8ad0e8', '#e8fbff'); a.rect(2, 46, 15, 3, gold[2]); a.limb(9, 49, 9, 58, 2, 2, storm); a.ball(9, 59, 2.5, 2.5, gold); for (let y = 14; y < 44; y += 6) a.rect(8, y, 2, 3, '#ffffff'); });
+  return rig(88, 84, [{ img: cape, x: 8, y: 8, ax: 1.5, ay: 1 }, { img: body, x: 8, y: 8, ay: 1.5 }, { img: head, x: 28, y: 6, ay: 2, ph: .7 }, { img: blade, x: 62, y: 8, ay: 4, ph: 2 }]);
+}
+function stormEye() {
+  artSeed = 31;
+  const { storm, white, gold, meat } = RAMPS;
+  const orb = sculpt(48, 48, a => {
+    a.ball(24, 24, 20, 20, storm, .12);
+    for (let i = 0; i < 14; i++) { const q = i * TAU / 14; a.spike(24 + Math.cos(q) * 18, 24 + Math.sin(q) * 18, q + .6, 7, 5, storm[1], storm[3]); }
+    a.ball(24, 24, 14, 11, white); a.ball(25, 25, 7, 8, gold); a.ball(26, 26, 2, 7, ['#140a18', '#140a18', '#140a18', '#140a18']); a.rect(21, 20, 3, 3, '#ffffff');
+    for (const [x, y, x2, y2] of [[11, 22, 17, 25], [36, 19, 31, 23], [33, 33, 29, 29]]) a.limb(x, y, x2, y2, .8, .8, meat);
+  });
+  const shard = sculpt(12, 28, a => { a.spike(6, 14, -1.57, 13, 9, '#5a4ab0', '#c8c0ff'); a.spike(6, 14, 1.57, 12, 7, '#3a2a80', '#8a80d0'); });
+  return rig(92, 84, [
+    { img: orb, x: 21, y: 14, ay: 3 },
+    { img: shard, x: 4, y: 8, ay: 7, ax: 3, ph: 0 }, { img: shard, x: 76, y: 8, ay: 7, ax: 3, ph: 1.6 },
+    { img: shard, x: 8, y: 46, ay: 6, ax: 4, ph: 3.2 }, { img: shard, x: 72, y: 46, ay: 6, ax: 4, ph: 4.7 }
+  ]);
+}
+function emberDragon() {
+  artSeed = 555;
+  const { blood, wing, bone, flame, meat } = RAMPS;
+  const wingImg = sculpt(62, 66, a => {
+    for (let i = 0; i < 5; i++) { const tx = 4 + i * 8, ty = 20 + i * 9; for (let k = 0; k <= 1; k += .05) a.limb(58, 30, lerp(tx, 58, k * .5), lerp(ty + k * 12, 38, k * k), 2.4, 2.4, wing); }
+    a.limb(58, 30, 30, 4, 4, 3, blood); a.limb(30, 4, 3, 18, 3, 1, blood);
+    for (let i = 0; i < 5; i++) a.limb(30, 6, 5 + i * 9, 22 + i * 9, 1.6, 1, blood);
+    a.spike(30, 4, -1.9, 7, 5, bone[2], bone[3]);
+  });
+  const body = sculpt(64, 82, a => {
+    a.limb(30, 60, 8, 74, 8, 3, blood); a.spike(9, 74, 3.4, 9, 8, flame[2], flame[3]);
+    a.ball(32, 50, 18, 20, blood, .15);
+    for (let i = 0; i < 6; i++) a.ball(32, 38 + i * 5.4, 10 - i * .6, 3.2, flame);
+    a.limb(20, 60, 16, 76, 7, 5, blood); a.limb(44, 60, 48, 76, 7, 5, blood);
+    for (const x of [10, 16, 22, 42, 48, 54]) a.spike(x, 76, 1.4, 5, 3, bone[2], bone[3]);
+    a.speck(14, 30, 36, 40, blood[0], 70);
+  });
+  const head = sculpt(46, 48, a => {
+    a.limb(14, 14, 3, 1, 4, 1, bone); a.limb(32, 14, 43, 1, 4, 1, bone);
+    a.limb(23, 26, 23, 44, 10, 12, blood); a.ball(23, 19, 13, 11, blood, .2); a.ball(23, 29, 9, 8, blood);
+    a.ball(23, 34, 6, 4, ['#2a0408', '#5a0a0c', '#e0541c', '#ffe27a']);
+    for (let i = 0; i < 4; i++) { a.spike(18 + i * 3.4, 30, 1.57, 4, 3, bone[3]); a.spike(19 + i * 3, 39, -1.57, 3, 3, bone[2]); }
+    for (const x of [16, 28]) { a.rect(x - 1, 17, 5, 4, '#1a0408'); a.rect(x, 18, 3, 2, flame[3]); a.rect(x + 1, 18, 1, 2, '#3a0808'); }
+    for (let i = 0; i < 5; i++) a.spike(15 + i * 4, 10, -1.57 + (i - 2) * .2, 6 + (i === 2 ? 4 : 0), 4, flame[1], flame[2]);
+    a.speck(10, 8, 26, 24, meat[3], 16);
+  });
+  return rig(144, 96, [
+    { img: wingImg, x: 2, y: 2, ay: 6 }, { img: wingImg, x: 80, y: 2, ay: 6, flip: 1 },
+    { img: body, x: 40, y: 12, ay: 1.5, ph: .8 }, { img: head, x: 49, y: 0, ay: 3, ph: 1.8 }
+  ]);
+}
+function buildBosses() {
+  SPR.beast = rotBeast();
+  SPR.golemE = elemental(RAMPS.earth, 0, '#c8e060');
+  SPR.sandE = elemental(RAMPS.sand, 1, '#ff9a40');
+  SPR.flameE = elemental(RAMPS.flame, 2, '#fff2b0');
+  SPR.frostE = elemental(RAMPS.ice, 3, '#ffffff');
+  SPR.dknight = graveKnight();
+  SPR.eye = stormEye();
+  SPR.dragon = emberDragon();
 }
 /* ===== 효과음 (전부 즉석 합성) ===== */
 let AC = null, master = null, noiseBuf = null, muted = false;
@@ -711,29 +1056,22 @@ function updateFx(dt) {
   for (const m of NUMS) { m.t += dt; m.x += m.vx * dt; m.y -= (m.t < .18 ? 60 : 9) * dt; } NUMS = NUMS.filter(m => m.t < (m.big ? .95 : .65));
 }
 /* ===== 자료 ===== */
-const CLS = {
-  knight: { n: '기사', d: '적진 한가운데서 버티며 베어 넘긴다', hp: 240, mp: 70, atk: 19, def: 9, cd: .6, range: 22, spd: 70, col: '#ffd86a' },
-  archer: { n: '궁수', d: '거리를 벌리고 급소를 꿰뚫는다', hp: 175, mp: 80, atk: 15, def: 5, cd: .5, range: 118, spd: 78, col: '#b9e86c' },
-  mage: { n: '마법사', d: '원소를 터뜨려 무리를 쓸어버린다', hp: 160, mp: 120, atk: 17, def: 4, cd: .78, range: 108, spd: 70, col: '#7adcf0' }
-};
+const CLS = { sword: { n: '검사', d: '검의 속성에 따라 전혀 다르게 싸운다', hp: 220, mp: 100, atk: 18, def: 7, spd: 74, col: '#ffd86a' } };
 const SKILL_REQ = [1, 3, 6, 10], SKILL_MAX = 5;
-const SKILLS = {
-  knight: [
-    { n: '회전 베기', d: '검을 휘돌며 주변을 네 번 벤다. 돌면서 움직일 수 있다.', mp: 12, cd: 5 },
-    { n: '방패 돌진', d: '눈 깜짝할 새 돌진해 길 위의 적을 기절시킨다.', mp: 14, cd: 7 },
-    { n: '천상의 검', d: '하늘에서 거대한 검이 내리꽂혀 땅을 가른다.', mp: 26, cd: 12 },
-    { n: '왕의 진노', d: '황금빛에 휩싸여 강해지고, 벨 때마다 검기가 날아간다.', mp: 45, cd: 40 }],
-  archer: [
-    { n: '관통 화살', d: '모든 적을 뚫고 지나가는 강한 한 발.', mp: 9, cd: 3.5 },
-    { n: '서리 화살비', d: '지정한 곳에 얼음 화살을 쏟아 적을 느리게 만든다.', mp: 20, cd: 10 },
-    { n: '후퇴 사격', d: '뒤로 뛰어오르며 화살을 부채꼴로 흩뿌린다.', mp: 16, cd: 8 },
-    { n: '유성 연사', d: '5초 동안 적을 쫓아가는 화살을 퍼붓는다.', mp: 45, cd: 38 }],
-  mage: [
-    { n: '화염구', d: '부딪히면 터지고 불길을 남기는 불덩이.', mp: 9, cd: 2.2 },
-    { n: '서리 파동', d: '주변의 모든 적을 얼려 붙인다.', mp: 22, cd: 9 },
-    { n: '연쇄 번개', d: '적에서 적으로 튀어 다니는 번개.', mp: 20, cd: 6 },
-    { n: '운석 낙하', d: '거대한 운석과 불타는 파편이 쏟아진다.', mp: 60, cd: 36 }]
+/* Q는 모든 검이 공유하는 회전 베기(원소 색), W E R은 원소마다 다르다. [이름, 그림, 마나, 재사용, 설명] */
+const SKILL_TABLE = {
+  steel: [['돌진 베기', 'dash', 14, 7, '앞으로 돌진해 길 위의 적을 기절시킨다.'], ['검의 비', 'rain', 24, 11, '적들 머리 위로 검이 쏟아진다.'], ['왕의 진노', 'rage', 45, 38, '황금빛에 휩싸여 강해지고 벨 때마다 검기가 나간다.']],
+  fire: [['화염 검기', 'wave', 13, 4, '불타는 검기 세 갈래. 맞으면 계속 탄다.'], ['불기둥', 'pillar', 22, 9, '앞으로 불기둥이 차례로 솟는다.'], ['태양 추락', 'sun', 60, 34, '거대한 불덩이와 파편이 떨어진다.']],
+  ice: [['빙결 파동', 'nova', 22, 9, '주변의 적을 얼려 붙인다.'], ['얼음 창', 'spears', 16, 6, '적을 꿰뚫는 창 다섯 자루. 느려진다.'], ['눈보라', 'twister', 48, 34, '6초 동안 나를 따라다니는 눈보라.']],
+  volt: [['뇌광 질주', 'dash', 15, 6, '번개가 되어 가르고 지나간 자리에 벼락이 친다.'], ['연쇄 번개', 'bolt', 20, 6, '적에서 적으로 튀는 번개.'], ['천둥 폭풍', 'rain', 50, 36, '6초 동안 주변에 벼락이 쏟아진다.']],
+  wind: [['진공 칼날', 'wave', 12, 4, '멀리 날아가는 커다란 바람 칼날 둘.'], ['회오리', 'twister', 22, 9, '적을 빨아들이며 나아가는 회오리.'], ['천 번의 베기', 'flurry', 46, 30, '눈에 보이지 않는 연속 베기가 일대를 찢는다.']],
+  earth: [['지진 강타', 'quake', 16, 6, '땅을 내려찍어 주변을 기절시킨다.'], ['바위 송곳', 'pillar', 20, 8, '세 갈래로 바위가 솟아오른다.'], ['대지 붕괴', 'rings', 52, 36, '땅이 세 번 물결치며 무너진다.']],
+  venom: [['맹독 안개', 'cloud', 18, 8, '머무는 동안 적을 중독시키는 안개.'], ['독니 투척', 'spears', 14, 5, '부채꼴로 독 묻은 칼날을 던진다.'], ['부식의 늪', 'void', 48, 34, '거대한 늪이 적을 녹이고 내 생명을 채운다.']],
+  shadow: [['그림자 도약', 'blink', 14, 5, '적의 등 뒤로 순간 이동해 크게 벤다.'], ['분신 난무', 'clone', 26, 11, '분신들이 주변의 적을 동시에 벤다.'], ['월식', 'void', 55, 38, '적을 한 점으로 끌어당긴 뒤 터뜨린다.']],
+  light: [['치유의 광휘', 'heal', 26, 14, '생명력을 회복하고 주변을 빛으로 태운다.'], ['빛의 창', 'beam', 20, 7, '일직선을 꿰뚫는 광선.'], ['천상의 검', 'sword', 55, 36, '하늘에서 거대한 검이 내리꽂힌다.']]
 };
+const SKILLS = {};
+for (const el in SKILL_TABLE) SKILLS[el] = [['회전 베기', 'spin', 12, 5, '검을 휘돌며 주변을 네 번 벤다. 원소의 힘이 실린다.'], ...SKILL_TABLE[el]].map(([n, g, mp, cd, d]) => ({ n, g, mp, cd, d }));
 const MON = {
   slime: { n: '이끼 슬라임', lv: 1, hp: 44, atk: 7, spd: 24, range: 8, cd: 1.3, xp: 13, gold: 5, r: 6, blood: '#67b44c' },
   shroom: { n: '독버섯', lv: 2, hp: 68, atk: 9, spd: 18, range: 72, cd: 2.2, xp: 19, gold: 7, r: 6, blood: '#c42f38', shot: { spd: 72, c: '#b9e86c' } },
@@ -745,10 +1083,14 @@ const MON = {
   hound: { n: '용암 사냥개', lv: 15, hp: 950, atk: 96, spd: 58, range: 11, cd: 1.2, xp: 165, gold: 50, r: 7, blood: '#ff6a20', lunge: 1 },
   golem: { n: '현무암 골렘', lv: 17, hp: 2600, atk: 140, spd: 21, range: 18, cd: 2.6, xp: 340, gold: 98, r: 10, blood: '#ffa53c', slam: 1 },
   drake: { n: '용인 전사', lv: 21, hp: 2500, atk: 170, spd: 40, range: 13, cd: 1.3, xp: 420, gold: 115, r: 7, blood: '#c42f38' },
-  treant: { n: '썩은 고목', boss: 1, lv: 6, hp: 9000, atk: 46, spd: 17, range: 18, cd: 1.6, xp: 520, gold: 260, r: 16, blood: '#67b44c' },
-  dknight: { n: '무덤 기사', boss: 1, lv: 12, hp: 55000, atk: 110, spd: 34, range: 18, cd: 1.4, xp: 2300, gold: 900, r: 14, blood: '#74d8ee' },
-  giant: { n: '용암 거인', boss: 1, lv: 19, hp: 135000, atk: 200, spd: 23, range: 22, cd: 1.9, xp: 7200, gold: 2500, r: 20, blood: '#ff7a20' },
-  dragon: { n: '불씨를 삼킨 용', boss: 1, lv: 24, hp: 340000, atk: 330, spd: 30, range: 30, cd: 1.8, xp: 20000, gold: 8000, r: 26, blood: '#c42f38' }
+  golemE: { n: '대지의 거인', boss: 1, lv: 4, hp: 4200, atk: 28, spd: 20, range: 20, cd: 1.9, xp: 300, gold: 160, r: 22, blood: '#a86a40', el: 'earth' },
+  beast: { n: '부패한 숲의 짐승', boss: 1, lv: 7, hp: 10000, atk: 48, spd: 24, range: 24, cd: 1.6, xp: 650, gold: 320, r: 30, blood: '#b9e86c', el: 'venom', side: 1 },
+  sandE: { n: '모래 망령', boss: 1, lv: 10, hp: 28000, atk: 80, spd: 30, range: 20, cd: 1.6, xp: 1300, gold: 600, r: 22, blood: '#f4dcb0', el: 'wind' },
+  dknight: { n: '무덤 기사', boss: 1, lv: 12, hp: 55000, atk: 110, spd: 34, range: 24, cd: 1.4, xp: 2300, gold: 900, r: 20, blood: '#74d8ee', el: 'shadow' },
+  frostE: { n: '서리 군주', boss: 1, lv: 14, hp: 70000, atk: 125, spd: 24, range: 22, cd: 1.7, xp: 3200, gold: 1200, r: 22, blood: '#66c0f4', el: 'ice' },
+  eye: { n: '폭풍의 눈', boss: 1, lv: 17, hp: 105000, atk: 165, spd: 34, range: 26, cd: 1.6, xp: 5200, gold: 1900, r: 22, blood: '#c8c0ff', el: 'volt' },
+  flameE: { n: '화염 군주', boss: 1, lv: 19, hp: 135000, atk: 200, spd: 25, range: 22, cd: 1.8, xp: 7200, gold: 2500, r: 22, blood: '#ff7a20', el: 'fire' },
+  dragon: { n: '불씨를 삼킨 용', boss: 1, lv: 24, hp: 340000, atk: 330, spd: 30, range: 36, cd: 1.8, xp: 20000, gold: 8000, r: 34, blood: '#c42f38', el: 'light' }
 };
 const CAMPS = [
   [250, 1990, 'slime', 4], [700, 1950, 'slime', 4], [330, 1850, 'slime', 4], [170, 1760, 'shroom', 4], [740, 1800, 'shroom', 4], [380, 1660, 'wolf', 3], [640, 1540, 'wolf', 3], [160, 1570, 'wolf', 3],
@@ -756,7 +1098,7 @@ const CAMPS = [
   [280, 900, 'imp', 3], [700, 870, 'hound', 3], [850, 760, 'imp', 4], [200, 760, 'hound', 3], [470, 720, 'golem', 2], [640, 590, 'golem', 2], [260, 560, 'imp', 4],
   [220, 340, 'drake', 3], [760, 340, 'drake', 3], [380, 270, 'drake', 2]
 ];
-const BOSSES = [['treant', 810, 1585], ['dknight', 190, 1050], ['giant', 800, 540], ['dragon', 480, 170]];
+const BOSSES = [['golemE', 170, 1800], ['beast', 790, 1585], ['sandE', 180, 1350], ['dknight', 190, 1060], ['frostE', 790, 1310], ['eye', 170, 650], ['flameE', 790, 540], ['dragon', 480, 170]];
 const NPCS = [
   { id: 'elder', n: '촌장', spr: 'elder', x: 480, y: 2178 },
   { id: 'shop', n: '상인', spr: 'merchant', x: 392, y: 2232 },
@@ -770,17 +1112,19 @@ const WAYS = [
   { n: '용의 둥지', x: roadX(430) + 34, y: 430 }
 ];
 const QUESTS = [
-  { t: '첫 사냥', d: '마을 어귀에 슬라임이 몰려왔네.', kill: 'slime', n: 6, gold: 90, xp: 90 },
+  { t: '첫 사냥', d: '마을 어귀에 슬라임이 몰려왔네.', kill: 'slime', n: 6, gold: 90, xp: 90, item: [2, 'weapon', 'wind'] },
   { t: '숨 막히는 포자', d: '독버섯 때문에 숲길이 막혔어.', kill: 'shroom', n: 6, gold: 140, xp: 170 },
-  { t: '늑대 울음', d: '밤마다 늑대가 내려온다네.', kill: 'wolf', n: 7, gold: 220, xp: 300, item: [2, 'boots'] },
-  { t: '썩어 가는 고목', d: '숲 동쪽의 고목이 모든 것의 원흉일세.', kill: 'treant', n: 1, gold: 400, xp: 600, item: [2, 'weapon'] },
-  { t: '되살아난 병사', d: '묘지의 병사들이 다시 일어섰네.', kill: 'skel', n: 12, gold: 450, xp: 900, item: [2, 'armor'] },
-  { t: '떠도는 넋', d: '원혼들을 잠재워 주게.', kill: 'ghost', n: 7, gold: 500, xp: 1200, item: [2, 'ring'] },
+  { t: '걸어 다니는 바위', d: '숲 서쪽에서 거인이 깨어났네.', kill: 'golemE', n: 1, gold: 260, xp: 330, item: [2, 'boots'] },
+  { t: '늑대 울음', d: '밤마다 늑대가 내려온다네.', kill: 'wolf', n: 7, gold: 220, xp: 300 },
+  { t: '썩어 가는 숲', d: '동쪽의 짐승이 숲을 썩게 만들고 있어.', kill: 'beast', n: 1, gold: 400, xp: 600, item: [2, 'armor'] },
+  { t: '되살아난 병사', d: '묘지의 병사들이 다시 일어섰네.', kill: 'skel', n: 12, gold: 450, xp: 900 },
+  { t: '모래 바람', d: '묘지에 모래 망령이 떠돈다네.', kill: 'sandE', n: 1, gold: 700, xp: 1400, item: [2, 'ring'] },
   { t: '무덤 기사', d: '묘지 서쪽에 옛 기사가 깨어났네.', kill: 'dknight', n: 1, gold: 1200, xp: 2600, item: [3, 'armor'] },
+  { t: '녹지 않는 겨울', d: '동쪽 무덤을 얼려 버린 자가 있어.', kill: 'frostE', n: 1, gold: 1500, xp: 3200, item: [3, 'boots'] },
   { t: '불타는 땅', d: '화산의 도깨비들을 몰아내게.', kill: 'imp', n: 12, gold: 1300, xp: 2800 },
-  { t: '바위의 심장', d: '골렘의 심장이 필요하네.', kill: 'golem', n: 4, gold: 1700, xp: 3600, item: [3, 'boots'] },
-  { t: '용암 거인', d: '거인이 둥지로 가는 길을 지키고 있어.', kill: 'giant', n: 1, gold: 3000, xp: 7500, item: [3, 'ring'] },
-  { t: '왕국의 불씨', d: '용이 삼킨 불씨를 되찾아 오게.', kill: 'dragon', n: 1, gold: 10000, xp: 16000, item: [4, 'weapon'] }
+  { t: '하늘의 눈', d: '화산 서쪽에서 폭풍이 지켜보고 있네.', kill: 'eye', n: 1, gold: 2200, xp: 4800, item: [3, 'ring'] },
+  { t: '화염 군주', d: '그자가 둥지로 가는 길을 지키고 있어.', kill: 'flameE', n: 1, gold: 3000, xp: 7500, item: [3, 'weapon', 'fire'] },
+  { t: '왕국의 불씨', d: '용이 삼킨 불씨를 되찾아 오게.', kill: 'dragon', n: 1, gold: 10000, xp: 16000, item: [4, 'weapon', 'light'] }
 ];
 const RAR = [
   { n: '일반', c: '#d8cfbc', m: 1, aff: 0, price: 1 },
@@ -791,13 +1135,10 @@ const RAR = [
 ];
 const SLOTS = ['weapon', 'armor', 'ring', 'boots'];
 const SLOTN = { weapon: '무기', armor: '갑옷', ring: '반지', boots: '장화' };
-const BASE = {
-  knight: ['철검', '장검', '기사검', '룬 대검'], archer: ['사냥활', '장궁', '합성궁', '룬 활'], mage: ['참나무 지팡이', '수정 지팡이', '룬 지팡이', '별 지팡이'],
-  armor: ['가죽 갑옷', '사슬 갑옷', '판금 갑옷', '용비늘 갑옷'], ring: ['구리 반지', '은 반지', '금 반지', '별 반지'], boots: ['가죽 장화', '강철 장화', '바람 장화', '그림자 장화']
-};
+const BASE = { armor: ['가죽 갑옷', '사슬 갑옷', '판금 갑옷', '용비늘 갑옷'], ring: ['구리 반지', '은 반지', '금 반지', '별 반지'], boots: ['가죽 장화', '강철 장화', '바람 장화', '그림자 장화'] };
 const PREFIX = ['낡은', '단단한', '명장의', '영웅의'];
 const LEGEND = {
-  weapon: { n: '벼락의 심판', d: '공격이 맞으면 가끔 벼락이 내리친다.' },
+  weapon: { n: '전설', d: '공격이 맞으면 가끔 원소가 폭발한다.' },
   armor: { n: '불사조 깃갑', d: '쓰러질 때 불길과 함께 되살아난다. (90초)' },
   ring: { n: '혼불의 인장', d: '쓰러뜨린 적의 혼이 터져 주변을 태운다.' },
   boots: { n: '폭풍 발자국', d: '구른 자리에 번개가 치고, 구르기가 훨씬 빨리 찬다.' }
@@ -812,15 +1153,18 @@ const need = lv => Math.round(40 + 36 * Math.pow(lv, 1.68));
 const MAX_LV = 30, BAG = 30;
 
 /* ===== 저장되는 상태 ===== */
-const KEY = 'ember_rpg_v2';
+const KEY = 'cinderbrand_v1';
 let S = null, ST = null;
 let uid = 0;
-function genItem(il, rar, slot) {
+function genItem(il, rar, slot, el) {
   slot = slot || pick(SLOTS);
   if (rar === undefined) rar = rollRar(0);
   const R = RAR[rar], tier = clamp(Math.floor(il / 6), 0, 3);
   const it = { id: Date.now().toString(36) + (uid++) + ri(0, 999), slot, rar, il, plus: 0, base: {}, aff: [] };
-  if (slot === 'weapon') it.base.atk = Math.round((5 + il * 2.5) * R.m);
+  if (slot === 'weapon') {
+    it.base.atk = Math.round((5 + il * 2.5) * R.m);
+    it.sw = pick(SWORDS.filter(w => !el || w.el === el)).i;
+  }
   if (slot === 'armor') { it.base.def = Math.round((3 + il * 1.4) * R.m); it.base.hp = Math.round((14 + il * 9) * R.m); }
   if (slot === 'ring') { it.base.atk = Math.round((2 + il * .8) * R.m); it.base.crit = Math.round((2 + il * .1) * R.m); }
   if (slot === 'boots') { it.base.def = Math.round((1 + il * .7) * R.m); it.base.spd = Math.round((4 + il * .2) * R.m); }
@@ -829,7 +1173,7 @@ function genItem(il, rar, slot) {
     const k = pick(keys.filter(k => !it.aff.some(a => a[0] === k)));
     it.aff.push([k, Math.max(1, Math.round(AFF[k].v(il) * rand(.75, 1.2)))]);
   }
-  it.name = rar === 4 ? LEGEND[slot].n : `${PREFIX[rar]} ${(slot === 'weapon' ? BASE[S.cls] : BASE[slot])[tier]}`;
+  it.name = slot === 'weapon' ? `${rar === 4 ? '전설의' : PREFIX[rar]} ${SWORDS[it.sw].n}` : rar === 4 ? LEGEND[slot].n : `${PREFIX[rar]} ${BASE[slot][tier]}`;
   return it;
 }
 function rollRar(bonus) {
@@ -868,15 +1212,21 @@ function calc() {
   return s;
 }
 const legend = slot => S.eq[slot] && S.eq[slot].rar === 4;
+const sword = () => SWORDS[S.eq.weapon ? S.eq.weapon.sw : 0];
+const elem = () => sword().el;
+const skills = () => SKILLS[elem()];
 function newState(cls) {
   S = { v: 2, cls, lv: 1, xp: 0, gold: 80, sp: 0, kp: 0, st: { str: 0, vit: 0, mnd: 0, luk: 0 }, sk: [1, 0, 0, 0], inv: [], eq: { weapon: null, armor: null, ring: null, boots: null }, pot: [5, 3], q: { i: 0, n: 0 }, ways: [1, 0, 0, 0, 0], bk: {}, tier: 0, stock: null, stockLv: 0, mute: muted };
-  S.eq.weapon = genItem(1, 0, 'weapon');
+  S.eq.weapon = genItem(1, 0, 'weapon', 'steel');
+  S.eq.weapon.sw = 0; S.eq.weapon.name = `${PREFIX[0]} ${SWORDS[0].n}`;
+  S.inv = [genItem(1, 0, 'weapon', 'fire'), genItem(1, 0, 'weapon', 'ice')];
+  S.seen = {}; for (const it of [S.eq.weapon, ...S.inv]) S.seen[it.sw] = 1;
 }
 function save() { if (!S || mode !== 'play') return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    return d && d.v === 2 && CLS[d.cls] ? d : null;
+    return d && d.v === 2 && CLS[d.cls] && d.seen ? d : null;
   } catch (e) { return null; }
 }
 /* ===== 세상 ===== */
@@ -984,7 +1334,7 @@ function nearestEnemy(x, y, range, skip) {
 function heroSpeed() { return CLS[S.cls].spd * (1 + ST.spd / 100) * (H.wrath > 0 ? 1.25 : 1); }
 function updateHero(dt) {
   if (H.dead) return;
-  const c = CLS[S.cls];
+  const c = CLS[S.cls], reach = SHAPE[sword().sh].range;
   H.atkT -= dt; H.inv -= dt; H.dashCd -= dt; H.phoenix -= dt;
   H.moving = false;
   if (H.swing && (H.swing.t += dt) > H.swing.dur) H.swing = null;
@@ -999,14 +1349,22 @@ function updateHero(dt) {
   }
   if (H.storm > 0) {
     H.storm -= dt; H.stormT -= dt;
+    const snow = H.stormKind === 'snow';
+    if (snow) {
+      for (let i = 0; i < 3; i++) { const a = clock * 4 + rand(TAU), d = rand(14, 82); part({ x: H.x + Math.cos(a) * d, y: H.y + Math.sin(a) * d * .7, z: rand(2, 30), vx: -Math.sin(a) * 90, vy: Math.cos(a) * 60, c: pick(['#e8fbff', '#7fd8ff']), life: .3, s: ri(1, 2), glow: 1 }); }
+    }
     if (H.stormT <= 0) {
-      H.stormT = .09;
-      const near = E.filter(e => !e.dead && dist(H.x, H.y, e.x, e.y) < 175), t = near.length ? pick(near) : null;
-      const a = t ? Math.atan2(t.y - H.y, t.x - H.x) + rand(-1.3, 1.3) : rand(TAU);
-      shoot({ kind: 'homing', a, spd: 235, life: 1, r: 5, mult: H.stormM, homing: t, c: '#e8ff9a' });
-      sfx('arrow');
+      H.stormT = snow ? .35 : .2;
+      if (snow) { areaHit(H.x, H.y, 80, H.stormM, { el: 'ice' }); light(H.x, H.y, 120, '#60c8ff', .3); sfx('ice'); }
+      else {
+        const near = E.filter(e => !e.dead && dist(H.x, H.y, e.x, e.y) < 170), t = near.length ? pick(near) : null;
+        const x = t ? t.x : H.x + rand(-120, 120), y = t ? t.y : H.y + rand(-90, 90);
+        bolt(x + rand(-30, 30), y - 210, x, y - 4, '#ffe14a', .26); ring(x, y, 3, 30, '#fffbd0', .25, 5); burst(x, y, ['#ffe14a', '#ffffff'], 10, 100); decal(x, y, 'crack', '#1a1208', 14, 4);
+        areaHit(x, y, 30, H.stormM, { el: 'volt' }); sfx('zap'); shake(.2);
+      }
     }
   }
+  if (H.regen > 0) { H.regen -= dt; H.hp = Math.min(ST.hp, H.hp + ST.hp * .04 * dt); }
   if (H.channel > 0) {
     H.channel -= dt;
     const a = clock * 9;
@@ -1020,8 +1378,8 @@ function updateHero(dt) {
     H.gT = (H.gT || 0) - dt;
     if (H.gT <= 0) {
       H.gT = .032;
-      const sp = SPR[S.cls];
-      ghost(sp.f[1], H.x, H.y, H.face < 0, c.col);
+      const sp = heroSprite(elem());
+      ghost(sp.f[6], H.x, H.y, H.face < 0, ELEM[elem()].c);
       if (legend('boots')) Z.push({ hero: 1, shape: 'circle', x: H.x, y: H.y, r: 16, delay: .28, mult: .6 * ST.power, t: 0, on: z => { bolt(z.x + rand(-8, 8), z.y - 90, z.x, z.y, '#9ad8ff', .2); burst(z.x, z.y, ['#bfe8ff', '#ffffff'], 6, 60); sfx('zap'); } });
     }
     return;
@@ -1043,10 +1401,10 @@ function updateHero(dt) {
   } else if (H.target) {
     const t = H.target, d = dist(H.x, H.y, t.x, t.y);
     H.ang = Math.atan2(t.y - H.y, t.x - H.x); H.face = t.x < H.x ? -1 : 1;
-    if (d <= c.range + t.r) { if (H.atkT <= 0 && !H.cast) attack(t); }
+    if (d <= reach + t.r - 4) { if (H.atkT <= 0 && !H.cast) attack(t); }
     else { stepTo(H, t.x, t.y, spd, dt, H.r); H.moving = true; }
   } else if (!H.cast) {
-    const t = nearestEnemy(H.x, H.y, c.range + 26);
+    const t = nearestEnemy(H.x, H.y, reach + 26);
     if (t && t.state !== 'idle' && t.state !== 'return') H.target = t;
   }
   if (H.moving) {
@@ -1066,29 +1424,53 @@ function shoot(o) {
   PR.push(Object.assign({ x: H.x + Math.cos(o.a) * 7, y: H.y + Math.sin(o.a) * 5, t: 0, hit: new Set(), foe: false }, o, { vx: Math.cos(o.a) * o.spd, vy: Math.sin(o.a) * o.spd }));
 }
 function attack(t) {
-  const c = CLS[S.cls], cd = c.cd / (1 + ST.aspd / 100) * (H.wrath > 0 ? .78 : 1);
+  const sw = sword(), sh = SHAPE[sw.sh], el = sw.el, C = ELEM[el];
+  const cd = sh.cd / (1 + ST.aspd / 100) * (H.wrath > 0 ? .78 : 1);
   H.atkT = cd; H.combo++;
   const a = Math.atan2(t.y - H.y, t.x - H.x);
   H.ang = a; H.face = Math.cos(a) < 0 ? -1 : 1;
-  if (S.cls === 'knight') {
-    const heavy = H.combo % 3 === 0, dir = H.combo % 2 ? 1 : -1;
-    H.swing = { t: 0, dur: Math.min(.22, cd * .6), a, dir };
-    slash(H.x, H.y - 7, a, heavy ? 38 : 29, heavy ? 3.7 : 2.4, heavy ? '#ffb24a' : '#9fd0ff', dir, heavy ? .28 : .18, heavy ? 14 : 10);
-    sfx(heavy ? 'heavy' : 'swing');
-    arcHit(a, heavy ? 36 : 28, heavy ? 1.9 : 1.25, heavy ? 1.75 : 1, heavy ? 130 : 45);
-    if (heavy) { shake(.24); smoke(H.x + Math.cos(a) * 20, H.y + Math.sin(a) * 14, 5, '#9a8a74'); light(H.x, H.y - 8, 54, '#ffb24a', .18); }
-    if (H.wrath > 0) shoot({ a, spd: 185, life: .55, r: 12, mult: .9, pierce: 1, kind: 'wave', c: '#ffd86a' });
-  } else if (S.cls === 'archer') {
-    const strong = H.combo % 4 === 0;
-    H.swing = { t: 0, dur: .14, a };
-    shoot({ kind: 'arrow', a, spd: 270, life: c.range / 270 + .16, r: strong ? 7 : 3, mult: strong ? 2.1 : 1, pierce: strong, c: strong ? '#b9e86c' : '#f1e4c4', big: strong, basic: 1 });
-    sfx('arrow');
-    if (strong) { sfx('heavy'); shake(.14); ring(H.x + Math.cos(a) * 8, H.y - 7, 2, 16, '#b9e86c', .2, 3); }
-  } else {
-    H.swing = { t: 0, dur: .2, a };
-    shoot({ kind: 'orb', a, spd: 180, life: c.range / 180 + .2, r: 4, mult: 1.15, explode: 18, c: '#7adcf0', basic: 1 });
-    sfx('orb');
+  const heavy = H.combo % 3 === 0, dir = H.combo % 2 ? 1 : -1;
+  H.swing = { t: 0, dur: Math.min(sh.w >= 5 ? .26 : .18, cd * .6), a, dir, thrust: sw.sh === 'rapier' };
+  const rad = sh.range + (heavy ? 11 : 3), col = heavy ? C.hi : C.c;
+  if (sw.sh === 'rapier') {
+    for (let k = -1; k <= (heavy ? 1 : -1); k++) streaks(H.x + Math.cos(a + k * .18) * 8, H.y + Math.sin(a + k * .18) * 6, col, 5, a + k * .18, .12, 260);
+    streaks(H.x + Math.cos(a) * 10, H.y + Math.sin(a) * 8, C.c, 6, a, .1, 320);
+  } else slash(H.x, H.y - 7, a, rad, sh.arc * 2 * (heavy ? 1.4 : 1), col, dir, heavy ? .28 : .18, Math.max(6, sh.w * 2.4));
+  sfx(heavy || sh.w >= 5 ? 'heavy' : 'swing');
+  arcHit(a, sh.range + (heavy ? 8 : 0), sh.arc * (heavy ? 1.4 : 1), sh.mult * (heavy ? 1.7 : 1), heavy ? 130 : 35);
+  elemBurst(el, H.x + Math.cos(a) * sh.range * .8, H.y + Math.sin(a) * sh.range * .6, heavy ? 12 : 4);
+  if (heavy) {
+    shake(.2 + sh.w * .03); light(H.x, H.y - 8, 56, C.c, .18);
+    if (el === 'wind') shoot({ kind: 'wave', a, spd: 210, life: .4, r: 11, mult: .6, pierce: 1, c: C.c });
+    if (el === 'light') H.hp = Math.min(ST.hp, H.hp + ST.hp * .012);
   }
+  if (H.wrath > 0) shoot({ a, spd: 185, life: .55, r: 12, mult: .9, pierce: 1, kind: 'wave', c: '#ffd86a' });
+}
+/* 원소마다 다른 부스러기 */
+function elemBurst(el, x, y, n) {
+  const C = ELEM[el], cols = [C.c, C.hi, C.dk];
+  for (let i = 0; i < n; i++) {
+    const o = { x: x + rand(-7, 7), y: y + rand(-5, 5), z: rand(2, 12), c: pick(cols), life: rand(.2, .6), glow: el === 'earth' || el === 'steel' ? 0 : 1, s: ri(1, 2) };
+    if (el === 'fire') { o.vz = rand(20, 60); o.vx = rand(-12, 12); }
+    else if (el === 'earth') { o.vz = rand(30, 90); o.g = 260; o.vx = rand(-40, 40); o.s = ri(2, 3); }
+    else if (el === 'ice') { o.vx = rand(-50, 50); o.vy = rand(-35, 35); o.drag = 4; }
+    else if (el === 'venom') { o.vz = rand(5, 22); o.life = rand(.4, .9); o.s = 2; }
+    else if (el === 'wind') { o.vx = rand(-110, 110); o.vy = rand(-60, 60); o.drag = 3; o.type = 1; }
+    else { o.vx = rand(-80, 80); o.vy = rand(-55, 55); o.drag = 3; }
+    part(o);
+  }
+}
+/* 검의 속성이 적에게 남기는 것 */
+function affliction(e, el, d) {
+  if (e.dead) return;
+  if (el === 'fire') e.burn = { t: 2.5, tick: .5, dps: Math.max(e.burn ? e.burn.dps : 0, .1), c: '#ffa53c', num: '#ff9a3a' };
+  else if (el === 'venom') e.burn = { t: 4, tick: .5, dps: Math.min(.3, (e.burn ? e.burn.dps : 0) + .05), c: '#a8e040', num: '#b8f050' };
+  else if (el === 'ice') { e.slow = Math.max(e.slow, 1.6); if (!e.boss && Math.random() < .1) e.freeze = 1.2; }
+  else if (el === 'volt') {
+    if (Math.random() < .18) { const o = nearestEnemy(e.x, e.y, 70, new Set([e])); if (o) { bolt(e.x, e.y - 8, o.x, o.y - 8, '#ffe14a', .2); hit(o, .5, { el: 'volt', chain: 1 }); sfx('zap'); } }
+  }
+  else if (el === 'earth') { if (!e.boss && Math.random() < .14) e.stun = Math.max(e.stun, .8); }
+  else if (el === 'shadow') { H.hp = Math.min(ST.hp, H.hp + d * .025); }
 }
 
 /* ===== 피해 ===== */
@@ -1098,28 +1480,30 @@ function wake(e) {
 }
 function hit(e, mult, o = {}) {
   if (e.dead || H.dead) return;
-  const crit = !o.dot && Math.random() * 100 < ST.crit;
+  const crit = !o.dot && (o.crit || Math.random() * 100 < ST.crit + SHAPE[sword().sh].crit);
   const d = Math.max(1, Math.round(ST.atk * mult * rand(.92, 1.08) * (crit ? ST.critd / 100 : 1) * (H.wrath > 0 ? 1.55 : 1)));
   e.hp -= d; e.flash = .09;
   wake(e);
-  number(e.x, e.y - e.hh - (e.z || 0), d, o.dot ? '#ff9a3a' : crit ? '#ffd23a' : '#ffffff', crit);
+  number(e.x, e.y - e.hh - (e.z || 0), d, o.dot ? o.num || '#ff9a3a' : crit ? '#ffd23a' : '#ffffff', crit);
   if (!o.dot) {
     const a = o.ang !== undefined ? o.ang : Math.atan2(e.y - H.y, e.x - H.x);
     streaks(e.x, e.y - 2, crit ? '#ffe27a' : '#ffffff', crit ? 10 : 4, a, .7, crit ? 270 : 180);
     burst(e.x, e.y, [e.def.blood], crit ? 9 : 3, 75);
     if (o.knock && !e.boss) { e.vx += Math.cos(a) * o.knock; e.vy += Math.sin(a) * o.knock; }
+    const el = o.el || (o.basic ? elem() : null);
+    if (el) { elemBurst(el, e.x, e.y - e.hh * .3, crit ? 8 : 3); if (!o.chain) affliction(e, el, d); }
     if (crit) { hitstop(.06); shake(.2); sfx('crit'); ring(e.x, e.y - 7, 2, 20, '#ffe27a', .2, 4); light(e.x, e.y - 7, 34, '#ffc040', .12); }
     else { sfx('hit'); if (o.basic) shake(.05); }
   }
   if (ST.leech) H.hp = Math.min(ST.hp, H.hp + d * ST.leech / 100);
   if (e.hp <= 0) kill(e);
-  if (o.basic && legend('weapon') && Math.random() < .18) thunder(e.x, e.y);
+  if (o.basic && legend('weapon') && Math.random() < .16) elemBlast(e.x, e.y);
 }
-function thunder(x, y) {
-  bolt(x + rand(-30, 30), y - 200, x, y - 4, '#ffd23a', .32);
-  ring(x, y, 3, 34, '#ffe27a', .3, 6); burst(x, y, ['#fff2a0', '#ffffff'], 14, 110); decal(x, y, 'crack', '#1a1208', 16, 5);
-  sfx('zap'); shake(.25); flash('#fff2a0', .12);
-  areaHit(x, y, 28, 1.4 * ST.power);
+function elemBlast(x, y) {
+  const el = elem(), C = ELEM[el];
+  if (el === 'volt') { bolt(x + rand(-30, 30), y - 200, x, y - 4, C.c, .32); sfx('zap'); } else sfx('fire');
+  pillar(x, y, 8, C.c, .4); ring(x, y, 3, 36, C.hi, .3, 6); elemBurst(el, x, y, 22); shake(.25); flash(C.c, .1);
+  areaHit(x, y, 30, 1.3 * ST.power, { el });
 }
 function areaHit(x, y, r, mult, o = {}) {
   for (const e of E.slice()) if (!e.dead && dist(x, y, e.x, e.y) < r + e.r) hit(e, mult, Object.assign({ ang: Math.atan2(e.y - y, e.x - x) }, o));
@@ -1185,6 +1569,7 @@ function updateLoot(dt) {
     if (l.kind === 'item' && l.t > .7 && d < 14) {
       if (S.inv.length < BAG) {
         l.done = 1; S.inv.push(l.val); sfx('pick');
+        if (l.val.slot === 'weapon' && !S.seen[l.val.sw]) { S.seen[l.val.sw] = 1; banner(SWORDS[l.val.sw].n, `${ELEM[SWORDS[l.val.sw].el].n} ${SHAPE[SWORDS[l.val.sw].sh].n}을 처음 얻었습니다. 가방에서 착용해 보세요`); }
         burst(H.x, H.y, [RAR[l.val.rar].c, '#ffffff'], 10, 60);
         toast(`<span style="color:${RAR[l.val.rar].c}">${l.val.name}</span> 획득`);
         menuDirty = true;
@@ -1203,7 +1588,7 @@ function gainXp(v) {
 }
 function levelUp() {
   let learned = '';
-  for (let i = 0; i < 4; i++) if (S.lv >= SKILL_REQ[i] && !S.sk[i]) { S.sk[i] = 1; learned = SKILLS[S.cls][i].n; }
+  for (let i = 0; i < 4; i++) if (S.lv >= SKILL_REQ[i] && !S.sk[i]) { S.sk[i] = 1; learned = skills()[i].n; }
   calc(); H.hp = ST.hp; H.mp = ST.mp;
   pillar(H.x, H.y, 17, '#ffd86a', 1.2); ring(H.x, H.y, 4, 70, '#ffd86a', .6, 9); later(.18, () => ring(H.x, H.y, 4, 100, '#fff2b0', .7, 5));
   burst(H.x, H.y, ['#ffd86a', '#fff2b0', '#ff9a30'], 55, 150);
@@ -1236,8 +1621,8 @@ function hurtHero(raw) {
   return true;
 }
 function die() {
-  H.dead = true; H.hp = 0; H.cast = null; H.storm = 0; H.wrath = 0;
-  shatter(SPR[S.cls], H.x, H.y, H.face < 0, 1.4);
+  H.dead = true; H.hp = 0; H.cast = null; H.storm = 0; H.wrath = 0; H.regen = 0;
+  shatter(heroSprite(elem()), H.x, H.y, H.face < 0, 1.4);
   decal(H.x, H.y, 'splat', '#7c1a26', 18, 12);
   slowT = 1.3; deathT = 1.7; shake(.8); sfx('fail');
 }
@@ -1280,7 +1665,7 @@ function goHome() {
 }
 function warp(i) {
   const w = WAYS[i];
-  ghost(SPR[S.cls].f[0], H.x, H.y, H.face < 0, '#bfefff', .6); pillar(H.x, H.y, 12, '#8ae8ff', .6);
+  ghost(heroSprite(elem()).f[0], H.x, H.y, H.face < 0, '#bfefff', .6); pillar(H.x, H.y, 12, '#8ae8ff', .6);
   H.x = w.x; H.y = w.y + 8; H.move = H.target = H.goal = null; H.channel = 0; H.inv = 1.2;
   Z = Z.filter(z => z.hero); PR = []; snapCamera();
   pillar(H.x, H.y, 16, '#8ae8ff', 1); ring(H.x, H.y, 4, 60, '#8ae8ff', .6, 7); burst(H.x, H.y, ['#8ae8ff', '#ffffff'], 30, 110);
@@ -1290,23 +1675,26 @@ function warp(i) {
 /* ===== 기술 ===== */
 function cast(i, aim) {
   if (paused || H.dead || H.cast || H.channel > 0 || H.dash > 0) return;
-  const sk = SKILLS[S.cls][i];
+  const sk = skills()[i], el = elem();
   if (!S.sk[i]) { toast(`${sk.n}: 레벨 ${SKILL_REQ[i]}에 배웁니다`); sfx('deny'); return; }
   if (H.cds[i] > 0) return;
   if (H.mp < sk.mp) { toast('마나가 모자랍니다'); sfx('deny'); return; }
   let tx, ty;
   if (aim) { tx = aim.x; ty = aim.y; }
   else {
-    const t = H.target && !H.target.dead ? H.target : nearestEnemy(H.x, H.y, 175);
+    const t = H.target && !H.target.dead ? H.target : nearestEnemy(H.x, H.y, 185);
     if (t) { tx = t.x; ty = t.y; } else { tx = H.x + Math.cos(H.ang) * 64; ty = H.y + Math.sin(H.ang) * 64; }
   }
   const d = dist(H.x, H.y, tx, ty);
-  if (d > 150) { tx = H.x + (tx - H.x) / d * 150; ty = H.y + (ty - H.y) / d * 150; }
+  if (d > 160) { tx = H.x + (tx - H.x) / d * 160; ty = H.y + (ty - H.y) / d * 160; }
   const a = d > 1 ? Math.atan2(ty - H.y, tx - H.x) : H.ang;
   H.ang = a; H.face = Math.cos(a) < 0 ? -1 : 1;
   H.mp -= sk.mp; H.cds[i] = sk.cd * (1 - ST.cdr / 100);
   H.swing = { t: 0, dur: .26, a, dir: 1 };
-  CAST[S.cls][i](tx, ty, a, (1 + .25 * (S.sk[i] - 1)) * ST.power, S.sk[i]);
+  const m = (1 + .25 * (S.sk[i] - 1)) * ST.power;
+  if (i === 0) H.cast = { type: 'whirl', t: 0, dur: .8, tick: 0, canMove: 1, m, el };
+  else CAST[el][i - 1](tx, ty, a, m, S.sk[i]);
+  if (i === 3) { floatText(H.x, H.y - 34, sk.n, ELEM[el].c, 1.4); shake(.35); flash(ELEM[el].c, .25); ring(H.x, H.y, 5, 70, ELEM[el].c, .5, 8); }
 }
 function heroZone(o) { Z.push(Object.assign({ hero: 1, shape: 'circle', t: 0, delay: 0 }, o)); }
 function swordFall(x, y, delay, sp, hold = .5) {
@@ -1334,16 +1722,6 @@ function meteorFx(x, y, delay, rad) {
     for (let i = 0; i < 2; i++) part({ x: px + rand(-rad, rad), y: py + rand(-rad, rad), vx: rand(5, 30), vy: rand(-30, -5), c: pick(['#ffd86a', '#ff8a30', '#e8441a']), life: rand(.15, .4), s: ri(1, 3), glow: 1 });
   });
 }
-function arrowRain(x, y, r) {
-  for (let i = 0; i < 9; i++) {
-    const a = rand(TAU), d = Math.sqrt(Math.random()) * r, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * .75;
-    fx(.2 + rand(.08), 2, (g, k) => {
-      const yy = py - (1 - k) * 120;
-      g.strokeStyle = '#dff8ff'; g.lineWidth = 1; g.beginPath(); g.moveTo(px + (1 - k) * 22, yy - 13); g.lineTo(px + (1 - k) * 18, yy); g.stroke();
-    });
-    later(.22, () => burst(px, py, ['#9ae8ff', '#ffffff'], 3, 40, { z: 1 }));
-  }
-}
 function spikeFx(x, y, col, h = 14, dur = .55) {
   fx(dur, 1, (g, k) => {
     const s = k < .15 ? k / .15 : 1 - Math.max(0, (k - .6) / .4);
@@ -1351,85 +1729,140 @@ function spikeFx(x, y, col, h = 14, dur = .55) {
     g.fillStyle = '#ffffff66'; g.fillRect(x - 1, y - h * s * .7, 1, h * s * .6);
   });
 }
+function spikeLine(x, y, a, len, cols, mult, el, o = {}) {
+  for (let d = 18, k = 0; d < len; d += 17, k++) later(k * .05, () => {
+    const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+    for (let j = 0; j < 3; j++) spikeFx(px + rand(-6, 6), py + rand(-4, 4), pick(cols), rand(12, 24));
+    elemBurst(el, px, py, 6); light(px, py, 36, cols[0], .2); shake(.1);
+    areaHit(px, py, 15, mult, Object.assign({ el }, o));
+  });
+}
+function charge(a, m, el) {
+  H.cast = { type: 'charge', t: 0, dur: .24, a, m, el, set: new Set() }; H.inv = .45; sfx('dash'); sfx('heavy'); ring(H.x, H.y, 3, 22, ELEM[el].hi, .2, 4);
+}
+function fan(a, n, spread, o) { for (let k = 0; k < n; k++) shoot(Object.assign({ a: a + (k - (n - 1) / 2) * spread }, o)); }
+function starFall(x, y, m) {
+  swordFall(x, y, .55, SPR.skysword, .6); sfx('swing'); ring(x, y, 70, 8, '#ffd86a', .55, 4, 1);
+  heroZone({ x, y, r: 62, delay: .55, mult: m, stun: 1.2, el: 'light', col: '#ffd86a', on: () => {
+    boom(x, y, 62, ['#ffd86a', '#fff2b0', '#ffffff'], true); pillar(x, y, 20, '#ffe9a0', .9); decal(x, y, 'crack', '#241408', 66, 9);
+    for (let i = 0; i < 16; i++) { const q = i * TAU / 16; later(.05, () => spikeFx(x + Math.cos(q) * 52, y + Math.sin(q) * 39, '#ffe27a', 18, .45)); }
+    flash('#fff2c0', .55); hitstop(.12);
+  } });
+}
 const CAST = {
-  knight: [
-    (tx, ty, a, m) => { H.cast = { type: 'whirl', t: 0, dur: .8, tick: 0, canMove: 1, m }; },
-    (tx, ty, a, m) => { H.cast = { type: 'charge', t: 0, dur: .24, a, m, set: new Set() }; H.inv = .45; sfx('dash'); sfx('heavy'); ring(H.x, H.y, 3, 22, '#bfe0ff', .2, 4); },
+  steel: [
+    (tx, ty, a, m) => charge(a, m, 'steel'),
+    (tx, ty, a, m, lv) => { for (let k = 0; k < 5 + lv; k++) later(k * .11, () => {
+      const t = nearestEnemy(tx + rand(-50, 50), ty + rand(-35, 35), 45);
+      const x = t ? t.x : tx + rand(-55, 55), y = t ? t.y : ty + rand(-40, 40);
+      swordFall(x, y, .34, SPR.greatsword, .35);
+      heroZone({ x, y, r: 24, delay: .34, mult: 1.25 * m, el: 'steel', on: () => { burst(x, y, ['#cfd8e4', '#ffffff'], 14, 110); ring(x, y, 3, 26, '#ffffff', .25, 4); decal(x, y, 'crack', '#101418', 16, 4); shake(.18); sfx('clink'); } });
+    }); },
+    (tx, ty, a, m, lv) => { H.wrath = 7 + lv; sfx('roar'); sfx('level'); hitstop(.08); pillar(H.x, H.y, 20, '#ffc040', 1); burst(H.x, H.y, ['#ffd86a', '#ff9a30'], 50, 200); areaHit(H.x, H.y, 70, 2.2 * m, { knock: 240 }); }
+  ],
+  fire: [
+    (tx, ty, a, m) => { fan(a, 3, .34, { kind: 'wave', spd: 200, life: .7, r: 11, mult: 1.3 * m, pierce: 1, el: 'fire', c: '#ff7a2a' }); sfx('fire'); },
+    (tx, ty, a, m) => { for (let d = 24, k = 0; d < 170; d += 27, k++) later(k * .08, () => {
+      const x = H.x + Math.cos(a) * d, y = H.y + Math.sin(a) * d;
+      pillar(x, y, 11, '#ff7a2a', .5); boom(x, y, 18, ['#ff8a30', '#ffd86a', '#e8441a'], false); areaHit(x, y, 24, 1.6 * m, { el: 'fire' });
+    }); },
     (tx, ty, a, m) => {
-      swordFall(tx, ty, .55, SPR.skysword, .6); sfx('swing'); ring(tx, ty, 56, 8, '#ffd86a', .55, 4, 1);
-      heroZone({ x: tx, y: ty, r: 50, delay: .55, mult: 4.3 * m, stun: 1.2, col: '#ffd86a', on: () => {
-        boom(tx, ty, 50, ['#ffd86a', '#fff2b0', '#ff9a30'], true); pillar(tx, ty, 15, '#ffd86a', .7); decal(tx, ty, 'crack', '#241408', 58, 9);
-        for (let i = 0; i < 12; i++) { const q = i * TAU / 12; later(.05, () => spikeFx(tx + Math.cos(q) * 40, ty + Math.sin(q) * 30, '#ffe27a', 16, .45)); }
-        flash('#fff2c0', .45); hitstop(.1);
-      } });
-    },
-    (tx, ty, a, m, lv) => {
-      H.wrath = 7 + lv; sfx('roar'); sfx('level'); shake(.6); flash('#ffd86a', .45); hitstop(.08);
-      ring(H.x, H.y, 6, 110, '#ffd86a', .7, 12); pillar(H.x, H.y, 20, '#ffc040', 1); burst(H.x, H.y, ['#ffd86a', '#ff9a30'], 50, 200);
-      areaHit(H.x, H.y, 66, 2.2 * m, { knock: 240 });
-      floatText(H.x, H.y - 30, '왕의 진노', '#ffd86a', 1.4);
+      sfx('roar'); ring(tx, ty, 90, 20, '#ff6a20', .95, 5, 1); meteorFx(tx, ty, .95, 17);
+      heroZone({ x: tx, y: ty, r: 72, delay: .95, mult: 6.5 * m, stun: 1, el: 'fire', col: '#ff8a30', on: () => { boom(tx, ty, 72, ['#ff8a30', '#ffd86a', '#e8441a'], true); pillar(tx, ty, 26, '#ff7a20', .8); decal(tx, ty, 'crack', '#2a0c04', 76, 10); flash('#ffc080', .7); hitstop(.12); shake(1); } });
+      for (let k = 0; k < 9; k++) later(.5 + k * .17, () => { const x = tx + rand(-95, 95), y = ty + rand(-65, 65); meteorFx(x, y, .55, 6); heroZone({ x, y, r: 28, delay: .55, mult: 1.5 * m, el: 'fire', col: '#ff8a30', on: () => boom(x, y, 26, ['#ff8a30', '#ffd86a'], false) }); });
     }
   ],
-  archer: [
+  ice: [
     (tx, ty, a, m) => {
-      shoot({ kind: 'pierce', a, spd: 340, life: .62, r: 9, mult: 2.5 * m, pierce: 1, knock: 110, c: '#b9e86c' });
-      sfx('arrow'); sfx('heavy'); shake(.25); ring(H.x + Math.cos(a) * 10, H.y - 7, 2, 26, '#d8ff9a', .25, 5);
-      streaks(H.x, H.y - 2, '#d8ff9a', 10, a + Math.PI, .9, 180);
+      ring(H.x, H.y, 6, 92, '#9ae8ff', .45, 12); ring(H.x, H.y, 4, 70, '#ffffff', .35, 5);
+      for (let i = 0; i < 40; i++) { const q = rand(TAU), d = rand(18, 82); later(d / 340, () => spikeFx(H.x + Math.cos(q) * d, H.y + Math.sin(q) * d * .75, pick(['#9ae8ff', '#d8f6ff', '#60b8e8']), rand(8, 21), rand(.8, 1.3))); }
+      burst(H.x, H.y, ['#9ae8ff', '#ffffff'], 40, 220); light(H.x, H.y, 150, '#60c8ff', .5); shake(.4); flash('#bfefff', .28); sfx('ice');
+      for (const e of E.slice()) if (!e.dead && dist(H.x, H.y, e.x, e.y) < 86 + e.r) { hit(e, 1.9 * m, { el: 'ice' }); e.freeze = e.boss ? .6 : 2; }
     },
-    (tx, ty, a, m) => {
-      ring(tx, ty, 60, 40, '#9ae8ff', .35, 3, 1); sfx('arrow');
-      heroZone({ x: tx, y: ty, r: 48, delay: .3, linger: 1.9, every: .24, tick: 0, mult: .6 * m, slow: 2, col: '#9ae8ff', on: () => { sfx('ice'); decal(tx, ty, 'splat', '#8ac8e8', 40, 4); }, pulse: z => { arrowRain(z.x, z.y, z.r); light(z.x, z.y, 70, '#70d0ff', .25); sfx('arrow'); shake(.06); } });
-    },
-    (tx, ty, a, m) => {
-      H.dash = .18; H.dx = -Math.cos(a) * 280; H.dy = -Math.sin(a) * 280; H.inv = .38; H.gT = 0;
-      for (let k = -4; k <= 4; k++) shoot({ kind: 'arrow', a: a + k * .14, spd: 260, life: .52, r: 4, mult: 1.2 * m, knock: 60, c: '#d8ff9a', big: 1 });
-      sfx('dash'); sfx('arrow'); shake(.22); smoke(H.x, H.y, 10, '#b8a890');
-    },
-    (tx, ty, a, m) => {
-      H.storm = 5; H.stormT = 0; H.stormM = .72 * m;
-      sfx('portal'); shake(.4); flash('#d8ff9a', .3); ring(H.x, H.y, 5, 90, '#d8ff9a', .6, 8); pillar(H.x, H.y, 14, '#a8e860', .9);
-      floatText(H.x, H.y - 30, '유성 연사', '#d8ff9a', 1.4);
-    }
+    (tx, ty, a, m) => { fan(a, 5, .15, { kind: 'pierce', spd: 270, life: .65, r: 7, mult: 1.3 * m, pierce: 1, el: 'ice', c: '#7fd8ff' }); sfx('ice'); sfx('arrow'); shake(.2); },
+    (tx, ty, a, m) => { H.storm = 6; H.stormT = 0; H.stormKind = 'snow'; H.stormM = .6 * m; sfx('ice'); }
   ],
-  mage: [
-    (tx, ty, a, m) => { shoot({ kind: 'fireball', a, spd: 180, life: Math.max(.35, dist(H.x, H.y, tx, ty) / 180 + .12), r: 7, mult: 2.2 * m, explode: 36, burn: 1, c: '#ff8a30' }); sfx('fire'); streaks(H.x, H.y - 3, '#ffa53c', 6, a, .8, 120); },
-    (tx, ty, a, m) => {
-      ring(H.x, H.y, 6, 80, '#9ae8ff', .45, 12); ring(H.x, H.y, 4, 62, '#ffffff', .35, 5);
-      for (let i = 0; i < 34; i++) { const q = rand(TAU), d = rand(18, 72); later(d / 340, () => spikeFx(H.x + Math.cos(q) * d, H.y + Math.sin(q) * d * .75, pick(['#9ae8ff', '#d8f6ff', '#60b8e8']), rand(8, 19), rand(.8, 1.3))); }
-      burst(H.x, H.y, ['#9ae8ff', '#ffffff'], 40, 210); light(H.x, H.y, 140, '#60c8ff', .5); shake(.4); flash('#bfefff', .28); sfx('ice');
-      for (const e of E.slice()) if (!e.dead && dist(H.x, H.y, e.x, e.y) < 76 + e.r) { hit(e, 1.9 * m); e.freeze = e.boss ? .6 : 2; }
-    },
+  volt: [
+    (tx, ty, a, m) => { const x0 = H.x, y0 = H.y; charge(a, m, 'volt'); later(.26, () => {
+      const x1 = H.x, y1 = H.y; bolt(x0, y0 - 8, x1, y1 - 8, '#ffe14a', .35);
+      for (let k = 0; k <= 4; k++) later(k * .07, () => { const x = lerp(x0, x1, k / 4), y = lerp(y0, y1, k / 4); bolt(x + rand(-20, 20), y - 190, x, y, '#fffbd0', .2); ring(x, y, 3, 28, '#ffe14a', .25, 5); areaHit(x, y, 26, 1.1 * m, { el: 'volt' }); sfx('zap'); shake(.2); });
+    }); },
     (tx, ty, a, m, lv) => {
       const set = new Set();
-      let t = nearestEnemy(tx, ty, 80) || nearestEnemy(H.x, H.y, 150);
-      sfx('zap'); flash('#bfe0ff', .2); shake(.25);
-      if (!t) { bolt(H.x, H.y - 12, tx, ty); return; }
+      let t = nearestEnemy(tx, ty, 80) || nearestEnemy(H.x, H.y, 160);
+      sfx('zap'); flash('#fff8c0', .2); shake(.25);
+      if (!t) { bolt(H.x, H.y - 12, tx, ty, '#ffe14a'); return; }
       let from = { x: H.x, y: H.y - 12 };
       for (let k = 0; k < 4 + lv && t; k++) {
         const target = t, src = from;
         set.add(target);
-        later(k * .06, () => {
-          bolt(src.x, src.y, target.x, target.y - 6, '#9ad8ff', .3); burst(target.x, target.y, ['#bfe8ff', '#ffffff'], 8, 90);
-          sfx('zap'); shake(.12); hit(target, 1.75 * m * (1 - k * .07));
-          if (!target.dead) target.stun = Math.max(target.stun, target.boss ? 0 : .35);
-        });
+        later(k * .06, () => { bolt(src.x, src.y, target.x, target.y - 6, '#ffe14a', .3); burst(target.x, target.y, ['#fff2a0', '#ffffff'], 8, 90); sfx('zap'); shake(.12); hit(target, 1.75 * m * (1 - k * .07), { el: 'volt', chain: 1 }); if (!target.dead) target.stun = Math.max(target.stun, target.boss ? 0 : .35); });
         from = { x: target.x, y: target.y - 6 };
-        t = nearestEnemy(target.x, target.y, 92, set);
+        t = nearestEnemy(target.x, target.y, 100, set);
       }
     },
+    (tx, ty, a, m) => { H.storm = 6; H.stormT = 0; H.stormKind = 'thunder'; H.stormM = 1.15 * m; sfx('roar'); }
+  ],
+  wind: [
+    (tx, ty, a, m) => { for (let k = 0; k < 2; k++) later(k * .14, () => { shoot({ kind: 'wave', a, spd: 260, life: .75, r: 17, mult: 1.4 * m, pierce: 1, knock: 90, el: 'wind', c: '#8ff0c0' }); sfx('swing'); }); },
+    (tx, ty, a, m) => { shoot({ kind: 'twister', a, spd: 62, life: 2.6, r: 24, mult: .55 * m, pierce: 1, tick: .25, pull: 1, el: 'wind', c: '#8ff0c0' }); sfx('dash'); sfx('portal'); },
+    (tx, ty, a, m, lv) => { for (let k = 0; k < 16 + lv * 2; k++) later(k * .055, () => {
+      const x = tx + rand(-48, 48), y = ty + rand(-34, 34);
+      slash(x, y - 6, rand(TAU), rand(22, 40), rand(2, 3.6), pick(['#8ff0c0', '#ffffff', '#c8ffe4']), pick([-1, 1]), .16, rand(5, 11));
+      areaHit(x, y, 30, .55 * m, { el: 'wind' }); if (k % 3 === 0) { sfx('swing'); shake(.12); }
+    }); }
+  ],
+  earth: [
     (tx, ty, a, m) => {
-      floatText(H.x, H.y - 30, '운석 낙하', '#ffa53c', 1.4); sfx('roar'); ring(tx, ty, 80, 20, '#ff6a20', .95, 5, 1);
-      meteorFx(tx, ty, .95, 15);
-      heroZone({ x: tx, y: ty, r: 64, delay: .95, mult: 6.5 * m, stun: 1, col: '#ff8a30', on: () => {
-        boom(tx, ty, 64, ['#ff8a30', '#ffd86a', '#e8441a'], true); pillar(tx, ty, 24, '#ff7a20', .8); decal(tx, ty, 'crack', '#2a0c04', 70, 10);
-        flash('#ffc080', .7); hitstop(.12); shake(1);
-      } });
-      for (let k = 0; k < 9; k++) later(.5 + k * .17, () => {
-        const x = tx + rand(-85, 85), y = ty + rand(-60, 60);
-        meteorFx(x, y, .55, 6);
-        heroZone({ x, y, r: 28, delay: .55, mult: 1.5 * m, col: '#ff8a30', on: () => boom(x, y, 26, ['#ff8a30', '#ffd86a'], false) });
+      H.inv = .4; hitstop(.07); shake(.8); sfx('boom'); ring(H.x, H.y, 6, 70, '#d8a060', .4, 11); decal(H.x, H.y, 'crack', '#1c100a', 66, 8); smoke(H.x, H.y, 22, '#a88860', 40);
+      for (let i = 0; i < 14; i++) { const q = i * TAU / 14; spikeFx(H.x + Math.cos(q) * 40, H.y + Math.sin(q) * 30, pick(['#7a4a28', '#a87448']), rand(12, 22), .7); }
+      areaHit(H.x, H.y, 62, 2.6 * m, { el: 'earth', knock: 150 }); for (const e of E) if (!e.dead && !e.boss && dist(H.x, H.y, e.x, e.y) < 70) e.stun = 1.6;
+    },
+    (tx, ty, a, m) => { for (let k = -1; k <= 1; k++) spikeLine(H.x, H.y, a + k * .38, 160, ['#a87448', '#7a4a28', '#d8a060'], 1.5 * m, 'earth'); sfx('heavy'); },
+    (tx, ty, a, m) => { for (let w = 0; w < 3; w++) later(w * .42, () => {
+      const r = 46 + w * 40; ring(H.x, H.y, r - 30, r, '#d8a060', .4, 10); shake(.8); sfx('boom');
+      for (let i = 0; i < 10 + w * 6; i++) { const q = i * TAU / (10 + w * 6) + w; spikeFx(H.x + Math.cos(q) * r * .85, H.y + Math.sin(q) * r * .62, pick(['#7a4a28', '#a87448', '#d8a060']), rand(16, 28), .6); }
+      areaHit(H.x, H.y, r, 2.4 * m, { el: 'earth', knock: 80 });
+    }); }
+  ],
+  venom: [
+    (tx, ty, a, m) => { sfx('fire'); heroZone({ x: tx, y: ty, r: 46, delay: .25, linger: 3, every: .4, tick: 0, mult: .45 * m, el: 'venom', col: '#a8e040', pool: ['#3a5a14', '#76a828'], on: () => burst(tx, ty, ['#a8e040', '#eaffa0'], 24, 100), pulse: z => { for (let i = 0; i < 8; i++) part({ x: z.x + rand(-z.r, z.r), y: z.y + rand(-z.r, z.r) * .7, z: 2, vz: rand(10, 34), c: pick(['#a8e040', '#b060e0', '#eaffa0']), life: rand(.5, 1.1), s: ri(2, 3), glow: 1 }); } }); },
+    (tx, ty, a, m) => { fan(a, 7, .2, { kind: 'arrow', big: 1, spd: 250, life: .6, r: 4, mult: .9 * m, el: 'venom', c: '#a8e040' }); sfx('arrow'); shake(.15); },
+    (tx, ty, a, m) => { const x = H.x, y = H.y; H.regen = 6; heroZone({ x, y, r: 96, delay: .3, linger: 6, every: .5, tick: 0, mult: .7 * m, slow: 1, el: 'venom', col: '#a8e040', pool: ['#2a1438', '#4e7a1c'], on: () => { boom(x, y, 60, ['#a8e040', '#b060e0'], true); }, pulse: z => { for (let i = 0; i < 14; i++) part({ x: z.x + rand(-z.r, z.r), y: z.y + rand(-z.r, z.r) * .7, z: 1, vz: rand(14, 50), c: pick(['#a8e040', '#b060e0', '#eaffa0']), life: rand(.4, 1), s: ri(1, 3), glow: 1 }); sfx('orb'); } }); }
+  ],
+  shadow: [
+    (tx, ty, a, m) => {
+      const t = nearestEnemy(tx, ty, 90); const x = t ? t.x + Math.cos(a) * (t.r + 8) : tx, y = t ? t.y + Math.sin(a) * (t.r + 6) : ty;
+      for (let k = 0; k < 6; k++) ghost(heroSprite('shadow').f[6], lerp(H.x, x, k / 6), lerp(H.y, y, k / 6), H.face < 0, '#b07cff', .2 + k * .05);
+      smoke(H.x, H.y, 10, '#2a1a40'); H.x = x; H.y = y; collide(H, H.r); H.inv = .6; smoke(H.x, H.y, 10, '#2a1a40'); sfx('dash');
+      later(.08, () => { slash(H.x, H.y - 7, a + Math.PI, 48, 3.6, '#b07cff', 1, .3, 20); areaHit(H.x, H.y, 40, 3.4 * m, { el: 'shadow', crit: 1 }); H.face = Math.cos(a) < 0 ? 1 : -1; });
+    },
+    (tx, ty, a, m, lv) => {
+      const list = E.filter(e => !e.dead && dist(H.x, H.y, e.x, e.y) < 170).slice(0, 8);
+      if (!list.length) list.push({ x: tx, y: ty, r: 8 });
+      for (let k = 0; k < 6 + lv; k++) later(k * .09, () => {
+        const t = list[k % list.length], q = rand(TAU), x = t.x + Math.cos(q) * 24, y = t.y + Math.sin(q) * 16;
+        ghost(heroSprite('shadow').f[6], x, y, Math.cos(q) > 0, '#8a50e0', .4);
+        slash(t.x, t.y - 7, q + Math.PI, 30, 2.6, '#c89cff', pick([-1, 1]), .18, 10); areaHit(t.x, t.y, 16, 1.25 * m, { el: 'shadow' }); sfx('swing');
       });
+    },
+    (tx, ty, a, m) => {
+      fx(1.3, 1, (g, k) => { const r = 6 + k * 24; glow(g, tx, ty - 8, r * 3.2, '#7a3ad0', .8); g.fillStyle = '#06030c'; g.beginPath(); g.arc(tx, ty - 8, r, 0, TAU); g.fill(); g.strokeStyle = '#c89cff'; g.lineWidth = 2; g.beginPath(); g.arc(tx, ty - 8, r + 2, clock * 7, clock * 7 + 4); g.stroke(); });
+      sfx('portal');
+      for (let k = 0; k < 12; k++) later(k * .1, () => { for (const e of E) if (!e.dead && !e.boss && dist(e.x, e.y, tx, ty) < 130) { e.x += (tx - e.x) * .22; e.y += (ty - e.y) * .22; e.stun = Math.max(e.stun, .3); } for (let i = 0; i < 6; i++) { const q = rand(TAU); part({ x: tx + Math.cos(q) * 90, y: ty + Math.sin(q) * 65, z: 8, vx: -Math.cos(q) * 220, vy: -Math.sin(q) * 160, c: '#b07cff', life: .35, type: 1, glow: 1 }); } });
+      heroZone({ x: tx, y: ty, r: 80, delay: 1.3, mult: 7 * m, el: 'shadow', col: '#b07cff', on: () => { boom(tx, ty, 80, ['#b07cff', '#e8d8ff', '#4a2a80'], true); flash('#a060ff', .7); hitstop(.14); shake(1); } });
     }
+  ],
+  light: [
+    (tx, ty, a, m, lv) => { H.hp = Math.min(ST.hp, H.hp + ST.hp * (.2 + lv * .04)); pillar(H.x, H.y, 16, '#ffe9a0', 1); ring(H.x, H.y, 5, 72, '#ffe9a0', .5, 10); sfx('level'); areaHit(H.x, H.y, 66, 1.8 * m, { el: 'light', knock: 140 }); for (let i = 0; i < 30; i++) part({ x: H.x + rand(-14, 14), y: H.y + rand(-6, 6), z: rand(0, 10), vz: rand(20, 70), c: pick(['#ffe9a0', '#ffffff']), life: rand(.5, 1.2), glow: 1 }); },
+    (tx, ty, a, m) => {
+      const x0 = H.x, y0 = H.y - 8, len = 210, x1 = x0 + Math.cos(a) * len, y1 = y0 + Math.sin(a) * len;
+      fx(.4, 2, (g, k) => { g.lineCap = 'round'; for (const [w, c] of [[18, '#c89830'], [10, '#ffe9a0'], [4, '#ffffff']]) { g.strokeStyle = c; g.lineWidth = w * (1 - k); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } });
+      for (let d = 10; d < len; d += 24) light(x0 + Math.cos(a) * d, y0 + Math.sin(a) * d, 60, '#ffe090', .35);
+      for (const e of E.slice()) { if (e.dead) continue; const dx = e.x - x0, dy = e.y - H.y, u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a); if (u > -10 && u < len + e.r && Math.abs(v) < 12 + e.r) hit(e, 2.8 * m, { el: 'light', ang: a }); }
+      sfx('zap'); sfx('heavy'); shake(.4); flash('#fff6c0', .25);
+    },
+    (tx, ty, a, m) => { starFall(tx, ty, 7 * m); for (let k = 0; k < 6; k++) later(.7 + k * .1, () => { const q = k * TAU / 6; starFall(tx + Math.cos(q) * 70, ty + Math.sin(q) * 50, 1.2 * m); }); }
   ]
 };
 function updateCast(dt) {
@@ -1439,19 +1872,19 @@ function updateCast(dt) {
     c.tick -= dt;
     if (c.tick <= 0) {
       c.tick = .2;
-      areaHit(H.x, H.y, 36, .9 * c.m, { knock: 35 });
-      slash(H.x, H.y - 6, c.t * 13, 37, 5.4, '#bfe0ff', 1, .22, 13);
-      slash(H.x, H.y - 3, c.t * 13 + Math.PI, 26, 4, '#ffd86a', 1, .2, 7);
+      areaHit(H.x, H.y, 38, .9 * c.m, { knock: 35, el: c.el }); elemBurst(c.el, H.x + rand(-30, 30), H.y + rand(-22, 22), 8);
+      slash(H.x, H.y - 6, c.t * 13, 40, 5.4, ELEM[c.el].c, 1, .22, 14);
+      slash(H.x, H.y - 3, c.t * 13 + Math.PI, 28, 4, ELEM[c.el].hi, 1, .2, 7);
       sfx('swing'); burst(H.x, H.y, ['#b8a890', '#ffffff'], 6, 110, { z: 2 }); light(H.x, H.y - 6, 60, '#90c0ff', .18);
     }
     if (c.t >= c.dur) { H.cast = null; ring(H.x, H.y, 8, 48, '#ffffff', .3, 5); shake(.2); }
   } else {
     H.x += Math.cos(c.a) * 430 * dt; H.y += Math.sin(c.a) * 430 * dt; collide(H, H.r);
-    ghost(SPR[S.cls].f[1], H.x, H.y, H.face < 0, '#9fd0ff');
+    ghost(heroSprite(c.el).f[6], H.x, H.y, H.face < 0, ELEM[c.el].c);
     smoke(H.x, H.y, 2, '#c8b898', 4);
     streaks(H.x, H.y, '#dff0ff', 2, c.a + Math.PI, .5, 160);
     for (const e of E.slice()) if (!e.dead && !c.set.has(e) && dist(H.x, H.y, e.x, e.y) < 20 + e.r) {
-      c.set.add(e); hit(e, 1.9 * c.m, { knock: 180, ang: c.a }); e.stun = Math.max(e.stun, e.boss ? .4 : 1.5); hitstop(.035);
+      c.set.add(e); hit(e, 1.9 * c.m, { knock: 180, ang: c.a, el: c.el }); e.stun = Math.max(e.stun, e.boss ? .4 : 1.5); hitstop(.035);
     }
     if (c.t >= c.dur) {
       H.cast = null;
@@ -1481,16 +1914,21 @@ function updateProj(dt) {
       p.vx = Math.cos(c) * p.spd; p.vy = Math.sin(c) * p.spd;
     }
     p.x += p.vx * dt; p.y += p.vy * dt;
-    const trail = { fireball: .95, orb: .7, pierce: 1, homing: .5, foe: .35, rock: .5, wave: .8, arrow: p.big ? .7 : .12 }[p.kind];
+    const trail = { twister: 1, fist: .9, fireball: .95, orb: .7, pierce: 1, homing: .5, foe: .35, rock: .5, wave: .8, arrow: p.big ? .7 : .12 }[p.kind];
     if (Math.random() < trail) part({ x: p.x + rand(-2, 2), y: p.y + rand(-2, 2), z: 7, vx: -p.vx * .08 + rand(-12, 12), vy: -p.vy * .08 + rand(-12, 12), c: Math.random() < .3 && !p.foe ? '#ffffff' : p.c, life: rand(.12, .38), s: p.kind === 'fireball' || p.kind === 'pierce' ? 2 : 1, glow: 1 });
-    if (p.foe) {
-      if (!H.dead && dist(p.x, p.y, H.x, H.y) < p.r + H.r && hurtHero(p.dmg)) { p.dead = 1; burst(p.x, p.y, [p.c], 10, 70); }
+    if (p.kind === 'twister') {
+      if (Math.random() < .9) { const q = rand(TAU), z = rand(0, 40), rr = 6 + z * .45; part({ x: p.x + Math.cos(q) * rr, y: p.y + Math.sin(q) * rr * .4, z, vx: -Math.sin(q) * 70, vy: Math.cos(q) * 30, c: pick(['#8ff0c0', '#ffffff', '#c8ffe4']), life: .25, glow: 1 }); }
+      p.tick -= dt;
+      for (const e of E) if (!e.dead && !e.boss && dist(p.x, p.y, e.x, e.y) < 58) { e.x += (p.x - e.x) * dt * 3.2; e.y += (p.y - e.y) * dt * 3.2; }
+      if (p.tick <= 0) { p.tick = .25; areaHit(p.x, p.y, p.r, p.mult, { el: 'wind' }); light(p.x, p.y - 14, 60, '#60e0a0', .25); sfx('swing'); }
+    } else if (p.foe) {
+      if (!H.dead && dist(p.x, p.y, H.x, H.y) < p.r + H.r && p.dmg && hurtHero(p.dmg)) { p.dead = 1; burst(p.x, p.y, [p.c], 10, 70); }
     } else {
       for (const e of E) {
         if (e.dead || p.hit.has(e) || dist(p.x, p.y, e.x, e.y) > p.r + e.r) continue;
         p.hit.add(e);
         if (p.explode) { explode(p); p.dead = 1; break; }
-        hit(e, p.mult, { ang: Math.atan2(p.vy, p.vx), knock: p.knock || 25, basic: p.basic });
+        hit(e, p.mult, { ang: Math.atan2(p.vy, p.vx), knock: p.knock || 25, basic: p.basic, el: p.el });
         if (!p.pierce) { p.dead = 1; break; }
       }
     }
@@ -1511,7 +1949,7 @@ function applyZone(z) {
   if (z.visual) return;
   if (z.hero) {
     for (const e of E.slice()) if (!e.dead && inside(z, e.x, e.y, e.r)) {
-      hit(e, z.mult);
+      hit(e, z.mult, { el: z.el });
       if (z.stun) e.stun = Math.max(e.stun, e.boss ? z.stun * .3 : z.stun);
       if (z.slow) e.slow = z.slow;
     }
@@ -1546,7 +1984,7 @@ function updateZones(dt) {
 function spawn(type, x, y, camp) {
   const d = MON[type], T = S.tier;
   const e = { type, def: d, x, y, hx: x, hy: y, vx: 0, vy: 0, r: d.r, boss: !!d.boss, max: Math.round(d.hp * (1 + T * 1.5)), atk: d.atk * (1 + T * .8), lv: d.lv + T * 8, state: 'idle', t: 0, cdT: rand(.4, 1.4), wT: rand(1, 3), flash: 0, stun: 0, slow: 0, freeze: 0, burn: null, anim: rand(4), face: pick([-1, 1]), camp, spr: SPR[type], dead: false, born: .6, pt: 2, raged: false, z: 0, busy: 0 };
-  e.hp = e.max; e.hh = e.spr.h - 2;
+  e.hp = e.max; e.hh = e.spr.h - (e.boss ? 8 : 2);
   E.push(e);
   return e;
 }
@@ -1571,8 +2009,8 @@ function kill(e) {
   const xp = Math.round(d.xp * (1 + T * .7)), xn = e.boss ? 20 : 3;
   for (let i = 0; i < xn; i++) drop('xp', e.x, e.y, Math.ceil(xp / xn));
   if (e.boss) {
-    for (let i = 0; i < 3; i++) drop('item', e.x, e.y, genItem(e.lv + 1, Math.max(2, rollRar(14))));
-    if (e.type === 'dragon' || Math.random() < .18) drop('item', e.x, e.y, genItem(e.lv + 1, 4));
+    drop('item', e.x, e.y, genItem(e.lv + 1, e.type === 'dragon' || Math.random() < .15 ? 4 : Math.max(2, rollRar(14)), 'weapon', d.el));
+    for (let i = 0; i < 2; i++) drop('item', e.x, e.y, genItem(e.lv + 1, Math.max(2, rollRar(14))));
     for (let i = 0; i < 3; i++) drop('hp', e.x, e.y, 1);
     S.bk[e.type] = (S.bk[e.type] || 0) + 1;
     RESP.push({ t: 90, boss: e.type, x: e.hx, y: e.hy });
@@ -1585,7 +2023,7 @@ function kill(e) {
     if (e.type === 'dragon' && S.bk.dragon === 1) endT = 4.5;
     save();
   } else {
-    if (Math.random() < .1) drop('item', e.x, e.y, genItem(e.lv, rollRar(S.st.luk * .25)));
+    if (Math.random() < .13) drop('item', e.x, e.y, genItem(e.lv, rollRar(S.st.luk * .25)));
     if (Math.random() < .07) drop('hp', e.x, e.y, 1);
     if (Math.random() < .045) drop('mp', e.x, e.y, 1);
     if (e.camp) RESP.push({ t: 16, camp: e.camp });
@@ -1629,8 +2067,8 @@ function updateEnemy(e, dt) {
   }
   if (e.burn) {
     e.burn.t -= dt; e.burn.tick -= dt;
-    if (Math.random() < dt * 20) part({ x: e.x + rand(-5, 5), y: e.y, z: rand(2, 12), vz: rand(14, 36), c: pick(['#ffa53c', '#ffd86a']), life: .4, glow: 1 });
-    if (e.burn.tick <= 0) { e.burn.tick = .5; hit(e, e.burn.dps, { dot: 1 }); if (e.dead) return; }
+    if (Math.random() < dt * 20) part({ x: e.x + rand(-5, 5), y: e.y, z: rand(2, 12), vz: rand(14, 36), c: e.burn.c || '#ffa53c', life: .4, glow: 1 });
+    if (e.burn.tick <= 0) { e.burn.tick = .5; hit(e, e.burn.dps, { dot: 1, num: e.burn.num }); if (e.dead) return; }
     if (e.burn && e.burn.t <= 0) e.burn = null;
   }
   if (e.freeze > 0) { e.freeze -= dt; if (e.freeze <= 0) burst(e.x, e.y, ['#9ae8ff', '#ffffff'], 12, 90); return; }
@@ -1712,11 +2150,12 @@ function updateBoss(e, dt, hd, spd, safe) {
   if (e.fly) {
     e.fly.t += dt;
     const k = Math.min(1, e.fly.t / e.fly.dur);
-    e.x = lerp(e.fly.sx, e.fly.tx, k); e.y = lerp(e.fly.sy, e.fly.ty, k); e.z = Math.sin(k * Math.PI) * 110;
+    e.x = lerp(e.fly.sx, e.fly.tx, k); e.y = lerp(e.fly.sy, e.fly.ty, k); e.z = Math.sin(k * Math.PI) * (e.fly.h || 110);
     if (k >= 1) { e.fly = null; e.z = 0; }
     return;
   }
   e.face = H.x < e.x ? -1 : 1;
+  if (e.fists > 0) e.fists -= dt;
   if (e.busy > 0) { e.busy -= dt; return; }
   e.pt -= dt * (rage ? 1.4 : 1);
   if (e.pt <= 0) { bossAct(e, rage); e.pt = rand(2, 2.9); return; }
@@ -1743,20 +2182,57 @@ function bossAct(e, rage) {
   };
   const meteor = (x, y, delay, r, mult) => { meteorFx(x, y, delay, r * .3); zone({ x, y, r, delay, mult, on: z => boom(z.x, z.y, r, ['#ff8a30', '#ffd86a', '#e8441a'], false) }); };
   sfx('warn');
-  if (e.type === 'treant') {
-    let p = pick(['roots', 'roots', 'burst', 'rain', 'summon']);
-    if (p === 'summon' && !summon('shroom', 3)) p = 'roots';
-    if (p === 'roots') {
-      const n = rage ? 5 : 3;
-      for (let k = 0; k < n; k++) zone({ shape: 'line', x: e.x, y: e.y, ang: a + (k - (n - 1) / 2) * .44, len: 170, w: 16, delay: .95, mult: 1.6, on: z => { for (let d = 14; d < z.len; d += 11) later(d / 800, () => { const x = z.x + Math.cos(z.ang) * d, y = z.y + Math.sin(z.ang) * d; spikeFx(x, y, pick(['#6e4226', '#8a5a30', '#3f6a30']), rand(13, 22)); burst(x, y, ['#8a7048', '#67b44c'], 3, 50, { z: 1 }); }); shake(.3); sfx('hit'); } });
-      e.busy = 1.1;
-    } else if (p === 'burst') {
-      zone({ x: e.x, y: e.y, r: 66, delay: 1.15, mult: 2, on: z => { boom(z.x, z.y, 62, ['#67b44c', '#b9e86c', '#3c8238'], true); } });
-      e.busy = 1.3;
-    } else if (p === 'rain') {
-      for (let k = 0; k < 7; k++) zone({ x: H.x + (k ? rand(-70, 70) : 0), y: H.y + (k ? rand(-52, 52) : 0), r: 20, delay: .85 + k * .14, mult: 1.3, on: z => { for (let i = 0; i < 5; i++) spikeFx(z.x + rand(-11, 11), z.y + rand(-7, 7), '#8a5a30', rand(12, 20)); burst(z.x, z.y, ['#67b44c', '#8a7048'], 10, 80); shake(.15); sfx('hit'); } });
-      e.busy = .5;
+  const line = (x, y, ang, len, w, delay, mult, on) => zone({ shape: 'line', x, y, ang, len, w, delay, mult, on });
+  const bullets = (n, spd, col, phase, mult = .8) => { for (let k = 0; k < n; k++) { const q = k * TAU / n + phase; PR.push({ foe: true, kind: 'foe', x: e.x, y: e.y - 4, vx: Math.cos(q) * spd, vy: Math.sin(q) * spd, r: 5, dmg: e.atk * mult, t: 0, life: 3, c: col, hit: new Set() }); } ring(e.x, e.y, 8, 40, col, .25, 6); sfx('orb'); };
+  const alive = fn => () => { if (!e.dead && e.state === 'fight') fn(); };
+  /* 주먹 날리기: 길을 예고한 뒤 떼어 던진다 */
+  const fists = () => {
+    for (const side of [-1, 1]) {
+      const x = e.x + side * 38, y = e.y, ang = Math.atan2(H.y - y, H.x - x), delay = side < 0 ? .8 : 1.15;
+      line(x, y, ang, 210, 24, delay, 1.7, () => { PR.push({ foe: true, kind: 'fist', img: e.spr.fist, x, y, vx: Math.cos(ang) * 300, vy: Math.sin(ang) * 300, r: 13, dmg: 0, t: 0, life: .7, c: e.def.blood, hit: new Set() }); shake(.45); sfx('heavy'); sfx('dash'); });
     }
+    later(.8, alive(() => e.fists = 1.2)); e.busy = 1.6;
+  };
+  const rain = (n, r, delay, on) => { for (let k = 0; k < n; k++) zone({ x: H.x + (k ? rand(-95, 95) : 0), y: H.y + (k ? rand(-70, 70) : 0), r, delay: delay + k * .11, mult: 1.3, on }); };
+  if (e.type === 'golemE') {
+    const p = pick(['fists', 'fists', 'slam', 'spikes']);
+    if (p === 'fists') fists();
+    else if (p === 'slam') { zone({ x: e.x, y: e.y, r: 62, delay: 1.1, mult: 1.8, on: z => { boom(z.x, z.y, 58, ['#a87448', '#d8a060'], true); decal(z.x, z.y, 'crack', '#1c100a', 70, 6); if (rage) wave(100, 160, '#d8a060'); } }); e.busy = 1.4; }
+    else { for (let k = -1; k <= 1; k++) line(e.x, e.y, a + k * (rage ? .4 : .55), 180, 18, 1, 1.4, z => { for (let d = 16; d < z.len; d += 13) later(d / 700, () => { spikeFx(z.x + Math.cos(z.ang) * d, z.y + Math.sin(z.ang) * d, '#a87448', rand(14, 24)); shake(.1); }); sfx('hit'); }); e.busy = 1.2; }
+  } else if (e.type === 'beast') {
+    let p = pick(['pounce', 'pounce', 'spit', 'roots', 'summon', 'howl']);
+    if (p === 'summon' && !summon('shroom', 3)) p = 'spit';
+    if (p === 'pounce') {
+      const tx = H.x, ty = H.y; e.fly = { t: 0, dur: 1, sx: e.x, sy: e.y, tx, ty, h: 60 }; sfx('roar');
+      zone({ x: tx, y: ty, r: 52, delay: 1, mult: 2, on: z => { boom(z.x, z.y, 50, ['#a9c98c', '#575a6c'], true); decal(z.x, z.y, 'splat', '#3d3a52', 56, 8); if (rage) wave(110, 150, '#b9e86c'); } });
+    } else if (p === 'spit') {
+      for (let k = 0; k < (rage ? 6 : 4); k++) zone({ x: H.x + (k ? rand(-70, 70) : 0), y: H.y + (k ? rand(-50, 50) : 0), r: 24, delay: .8 + k * .14, mult: .6, linger: 3.5, every: .5, tick: 0, pool: ['#3a5a14', '#8ab030'], on: z => { burst(z.x, z.y, ['#b9e86c', '#eef298'], 16, 100); sfx('fire'); } });
+      e.busy = .7;
+    } else if (p === 'roots') {
+      const n = rage ? 5 : 3;
+      for (let k = 0; k < n; k++) line(e.x, e.y, a + (k - (n - 1) / 2) * .44, 190, 16, .95, 1.6, z => { for (let d = 14; d < z.len; d += 11) later(d / 800, () => { const x = z.x + Math.cos(z.ang) * d, y = z.y + Math.sin(z.ang) * d; spikeFx(x, y, pick(['#3d3a52', '#79a58c', '#744c58']), rand(13, 22)); burst(x, y, ['#b9e86c', '#575a6c'], 3, 50, { z: 1 }); }); shake(.3); sfx('hit'); });
+      e.busy = 1.1;
+    } else if (p === 'howl') {
+      for (let w = 0; w < (rage ? 3 : 2); w++) later(w * .5, alive(() => { bullets(12, 74, '#b9e86c', w * .26); shake(.35); sfx('roar'); })); e.busy = 1.3;
+    }
+  } else if (e.type === 'sandE') {
+    const p = pick(['fists', 'gust', 'gust', 'quicksand', 'storm']);
+    if (p === 'fists') fists();
+    else if (p === 'gust') { for (let w = 0; w < (rage ? 4 : 3); w++) later(w * .3, alive(() => { const q = Math.atan2(H.y - e.y, H.x - e.x); for (let k = -2; k <= 2; k++) PR.push({ foe: true, kind: 'foe', x: e.x, y: e.y - 6, vx: Math.cos(q + k * .22) * 120, vy: Math.sin(q + k * .22) * 120, r: 4, dmg: e.atk * .8, t: 0, life: 2.2, c: '#f4dcb0', hit: new Set() }); sfx('dash'); })); e.busy = 1.1; }
+    else if (p === 'quicksand') { for (let k = 0; k < (rage ? 4 : 3); k++) zone({ x: H.x + (k ? rand(-80, 80) : 0), y: H.y + (k ? rand(-55, 55) : 0), r: 34, delay: .9 + k * .2, mult: .6, linger: 3.5, every: .5, tick: 0, pool: ['#8a6444', '#dcb88c'], on: () => sfx('dash') }); e.busy = .6; }
+    else { rain(rage ? 12 : 8, 22, .9, z => { smoke(z.x, z.y, 8, '#dcb88c', 18); for (let i = 0; i < 4; i++) spikeFx(z.x + rand(-10, 10), z.y + rand(-7, 7), '#dcb88c', rand(14, 24)); shake(.12); sfx('hit'); }); e.busy = .8; }
+  } else if (e.type === 'frostE') {
+    const p = pick(['fists', 'lances', 'icicle', 'icicle', 'nova']);
+    if (p === 'fists') fists();
+    else if (p === 'lances') { const n = rage ? 9 : 6, ph = rand(TAU); for (let k = 0; k < n; k++) line(e.x, e.y, ph + k * TAU / n, 200, 14, 1.05, 1.5, z => { for (let d = 20; d < z.len; d += 14) later(d / 900, () => spikeFx(z.x + Math.cos(z.ang) * d, z.y + Math.sin(z.ang) * d, pick(['#66c0f4', '#e4fbff']), rand(14, 26))); sfx('ice'); shake(.2); }); e.busy = 1.2; }
+    else if (p === 'icicle') { rain(rage ? 14 : 9, 20, .85, z => { spikeFx(z.x, z.y, '#66c0f4', 30, .8); burst(z.x, z.y, ['#e4fbff', '#66c0f4'], 12, 110); sfx('ice'); shake(.14); }); e.busy = .8; }
+    else { wave(88, 200, '#66c0f4'); later(.6, alive(() => bullets(16, 66, '#e4fbff', .2))); if (rage) later(1.1, alive(() => wave(120, 200, '#e4fbff'))); e.busy = 1.4; }
+  } else if (e.type === 'eye') {
+    const p = pick(['spiral', 'beams', 'beams', 'thunder', 'blink']);
+    if (p === 'spiral') { for (let w = 0; w < (rage ? 16 : 11); w++) later(w * .14, alive(() => bullets(rage ? 5 : 4, 86, '#c8c0ff', w * .33))); e.busy = 1.8; }
+    else if (p === 'beams') { const base = a, dir = pick([-1, 1]); for (let k = 0; k < (rage ? 7 : 5); k++) line(e.x, e.y, base + dir * (k - 2) * .42, 250, 14, .8 + k * .2, 1.5, z => { const x1 = z.x + Math.cos(z.ang) * z.len, y1 = z.y + Math.sin(z.ang) * z.len; bolt(z.x, z.y - 30, x1, y1, '#c8c0ff', .28); bolt(z.x, z.y - 30, x1, y1, '#ffffff', .2); light(z.x + Math.cos(z.ang) * 100, z.y + Math.sin(z.ang) * 100, 90, '#a0a0ff', .25); shake(.25); sfx('zap'); }); e.busy = 1.9; }
+    else if (p === 'thunder') { rain(rage ? 13 : 9, 22, .75, z => { bolt(z.x + rand(-30, 30), z.y - 220, z.x, z.y, '#ffe14a', .25); burst(z.x, z.y, ['#ffe14a', '#ffffff'], 10, 100); shake(.18); sfx('zap'); }); e.busy = .7; }
+    else { smoke(e.x, e.y, 16, '#554a86', 30); ghost(e.spr.f[0], e.x, e.y, false, '#c8c0ff', .5); e.x = clamp(H.x + pick([-1, 1]) * 80, e.hx - 110, e.hx + 110); e.y = clamp(H.y - 30, e.hy - 60, e.hy + 90); smoke(e.x, e.y, 16, '#554a86', 30); sfx('portal'); zone({ x: e.x, y: e.y, r: 54, delay: .7, mult: 1.8, on: z => boom(z.x, z.y, 52, ['#c8c0ff', '#ffffff'], true) }); e.busy = .9; }
   } else if (e.type === 'dknight') {
     let p = pick(['charge', 'cleave', 'swords', 'swords', 'summon', rage ? 'ring' : 'cleave']);
     if (p === 'summon' && !summon('skel', 3)) p = 'charge';
@@ -1780,18 +2256,16 @@ function bossAct(e, rage) {
       });
       e.busy = .5;
     } else if (p === 'ring') { wave(95, 180, '#74d8ee'); later(.55, () => !e.dead && wave(95, 180, '#74d8ee')); e.busy = .8; }
-  } else if (e.type === 'giant') {
-    const p = pick(['meteor', 'slam', 'boulder', 'pool', 'slam']);
-    if (p === 'meteor') {
+  } else if (e.type === 'flameE') {
+    const p = pick(['meteor', 'slam', 'fists', 'pool', 'ring']);
+    if (p === 'fists') fists();
+    else if (p === 'ring') { for (let w = 0; w < (rage ? 4 : 3); w++) later(w * .4, alive(() => bullets(14, 92, '#ff9a2a', w * .22))); e.busy = 1.4; }
+    else if (p === 'meteor') {
       for (let k = 0; k < (rage ? 12 : 8); k++) meteor(H.x + (k ? rand(-100, 100) : 0), H.y + (k ? rand(-75, 75) : 0), 1 + k * .11, 25, 1.4);
       e.busy = .8;
     } else if (p === 'slam') {
       zone({ x: e.x, y: e.y, r: 58, delay: .95, mult: 2, on: z => { boom(z.x, z.y, 56, ['#ff7a20', '#ffd86a'], true); decal(z.x, z.y, 'crack', '#ff5a10', 74, 4); wave(112, 190, '#ff8a30'); if (rage) later(.5, () => !e.dead && wave(112, 190, '#ffd86a')); } });
       e.busy = 1.3;
-    } else if (p === 'boulder') {
-      const n = rage ? 3 : 2;
-      for (let k = -n; k <= n; k++) PR.push({ foe: true, kind: 'rock', x: e.x, y: e.y - 6, vx: Math.cos(a + k * .28) * 125, vy: Math.sin(a + k * .28) * 125, r: 8, dmg: e.atk, t: 0, life: 2.2, c: '#ff8a30', hit: new Set() });
-      sfx('fire'); shake(.3); e.busy = .6;
     } else {
       for (let k = 0; k < (rage ? 3 : 2); k++) zone({ x: H.x + (k ? rand(-60, 60) : 0), y: H.y + (k ? rand(-45, 45) : 0), r: 32, delay: .8 + k * .2, mult: .65, linger: 3.6, every: .5, tick: 0, pool: true, on: z => sfx('fire') });
       e.busy = .5;
@@ -1876,7 +2350,7 @@ function edgeCanvas(rgb) {
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   const coarse = window.matchMedia && matchMedia('(pointer:coarse)').matches;
-  PX = clamp(Math.floor(Math.min(w, h) / (coarse ? 185 : 265)), 2, 4);
+  PX = clamp(Math.round(Math.min(w, h) / (coarse ? 235 : 330) * 2) / 2, 1.5, 4);
   VW = Math.ceil(w / PX); VH = Math.ceil(h / PX);
   cv.width = VW; cv.height = VH; cv.style.width = VW * PX + 'px'; cv.style.height = VH * PX + 'px';
   g.imageSmoothingEnabled = false;
@@ -1937,9 +2411,10 @@ function drawZones() {
       continue;
     }
     if (z.pool && z.done) {
+      const pc = Array.isArray(z.pool) ? z.pool : ['#a82c10', '#ff8a20'];
       const a = Math.min(1, (z.delay + z.linger - z.t));
-      g.globalAlpha = .85 * a; g.fillStyle = '#a82c10'; zonePath(z, 1); g.fill();
-      g.fillStyle = '#ff8a20'; zonePath(z, .72 + Math.sin(clock * 7 + z.x) * .05); g.fill();
+      g.globalAlpha = .85 * a; g.fillStyle = pc[0]; zonePath(z, 1); g.fill();
+      g.fillStyle = pc[1]; zonePath(z, .72 + Math.sin(clock * 7 + z.x) * .05); g.fill();
       g.fillStyle = '#ffd86a';
       for (let i = 0; i < 6; i++) { const q = i * 2.4 + clock * (1 + i % 3 * .4), d = z.r * .55 * ((i % 3 + 1) / 3); g.fillRect(Math.round(z.x + Math.cos(q) * d), Math.round(z.y + Math.sin(q) * d * .75), 2, 2); }
       g.globalAlpha = 1;
@@ -1976,8 +2451,9 @@ function blit(img, x, y, flip, dy = 0) {
   g.drawImage(img, -Math.floor(img.width / 2), -img.height + 3); g.restore();
 }
 function drawEnemy(e) {
-  const sp = e.spr;
-  const fr = e.type === 'skel' && e.state === 'idle' && !e.wx ? 0 : Math.floor(e.anim) % 4;
+  let sp = e.spr;
+  if (sp.bare && e.fists > 0) sp = sp.bare;
+  const rigged = !!sp.fps, fr = rigged ? Math.floor(e.anim * .55 * sp.fps) % sp.f.length : e.type === 'skel' && e.state === 'idle' && !e.wx ? 0 : Math.floor(e.anim) % 4;
   const fz = (e.def.fly ? 7 + Math.sin(clock * 4 + e.hx) * 2 : 0) + (e.z || 0);
   shadow(e.x, e.y, e.r * 1.2 * (1 - Math.min(.6, (e.z || 0) / 160)), .36);
   const wind = e.state === 'wind' || e.busy > .25;
@@ -2003,30 +2479,22 @@ function drawEnemy(e) {
 /* 손에 든 무기의 각도와 위치 */
 function weaponPose() {
   const hx = H.x + H.face * 6, hy = H.y - 8, sw = H.swing, k = sw ? sw.t / sw.dur : 0;
-  if (H.cast && H.cast.type === 'whirl') { const a = H.cast.t * 19; return { img: SPR.sword, x: H.x + Math.cos(a) * 6, y: H.y - 8 + Math.sin(a) * 4, rot: a + Math.PI / 2, ax: 0, ay: 3, behind: Math.sin(a) < 0 }; }
+  const def = sword(), img = swordSprite(def.i), ay = SHAPE[def.sh].len + 2 - 1;
+  if (H.cast && H.cast.type === 'whirl') { const a = H.cast.t * 19; return { img, x: H.x + Math.cos(a) * 6, y: H.y - 8 + Math.sin(a) * 4, rot: a + Math.PI / 2, ay, behind: Math.sin(a) < 0 }; }
   const behind = Math.sin(H.ang) < -.45;
-  if (S.cls === 'knight') {
-    const img = H.wrath > 0 ? SPR.greatsword : SPR.sword;
-    let rot = H.face * (.55 + (H.moving ? Math.sin(H.walk * Math.PI / 2) * .14 : 0));
-    if (sw) rot = sw.a + Math.PI / 2 + sw.dir * lerp(-2.1, 1.8, 1 - (1 - k) ** 3);
-    return { img, x: hx, y: hy + 1, rot, ax: 0, ay: 3, behind };
-  }
-  if (S.cls === 'archer') {
-    const a = sw ? sw.a : H.target && !H.target.dead ? H.ang : H.face > 0 ? .3 : Math.PI - .3, pull = sw ? (1 - k) * 2.5 : 0;
-    return { img: SPR.bow, x: H.x + Math.cos(a) * (7 - pull), y: H.y - 8 + Math.sin(a) * (5 - pull * .6), rot: a, center: 1, behind };
-  }
-  let rot = H.face * .16;
-  if (sw) rot = lerp(clamp(Math.cos(sw.a), -1, 1) * 1.25, rot, k * k);
-  return { img: SPR.staff, x: hx + H.face, y: hy + 1, rot, ax: 0, ay: 5, behind };
+  let rot = H.face * (.55 + (H.moving ? Math.sin(H.walk * Math.PI / 2) * .14 : 0));
+  if (sw && sw.thrust) { const push = k < .4 ? k / .4 : 1 - (k - .4) / .6; return { img, x: hx + Math.cos(sw.a) * push * 7, y: hy + 1 + Math.sin(sw.a) * push * 5, rot: sw.a + Math.PI / 2, ay, behind }; }
+  if (sw) rot = sw.a + Math.PI / 2 + sw.dir * lerp(-2.1, 1.8, 1 - (1 - k) ** 3);
+  return { img, x: hx, y: hy + 1, rot, ay, behind };
 }
 function drawWeapon(w) {
   g.save(); g.translate(Math.round(w.x), Math.round(w.y)); g.rotate(w.rot);
-  g.drawImage(w.img, -w.img.width / 2, w.center ? -w.img.height / 2 : -w.img.height + w.ay);
+  g.drawImage(w.img, -w.img.width / 2, -w.ay - 1);
   g.restore();
 }
 function drawHero() {
   if (H.dead) return;
-  const sp = SPR[S.cls], fr = H.moving ? Math.floor(H.walk) % 4 : 0, flip = H.face < 0;
+  const sp = heroSprite(elem()), fr = H.moving ? 1 + Math.floor(H.walk) % 4 : 0, flip = H.face < 0;
   const breathe = !H.moving && Math.sin(clock * 2.8) > .6 ? 1 : 0;
   shadow(H.x, H.y, 8, .4);
   const w = weaponPose();
@@ -2074,8 +2542,8 @@ function drawLoot(l) {
   shadow(l.x, l.y, 5, .3);
   const bob = l.landed ? Math.round(Math.sin(clock * 3 + l.x) * 1.5) - 2 : 0;
   if (l.kind === 'item') {
-    const img = l.img || (l.img = (() => { const i = new Image(); i.src = itemIconURL(l.val, S.cls); return i; })());
-    if (img.complete) g.drawImage(img, x - 7, y - 11 + bob, 14, 14);
+    const img = l.img || (l.img = (() => { const i = new Image(); i.src = itemIconURL(l.val); return i; })());
+    if (img.complete) g.drawImage(img, x - 8, y - 12 + bob, 16, 16);
   } else g.drawImage(iconCanvas(l.kind), x - 6, y - 10 + bob, 12, 12);
 }
 function drawObjects() {
@@ -2110,6 +2578,7 @@ function drawProjectiles() {
     else if (p.kind === 'pierce') { line(22, 4, p.c); line(14, 2, '#ffffff'); dot(2.5, '#ffffff'); }
     else if (p.kind === 'wave') { g.strokeStyle = p.c; g.lineWidth = 4; g.beginPath(); g.arc(x - c * 7, y - s * 7, 13, a - 1.15, a + 1.15); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.stroke(); }
     else if (p.kind === 'fireball') { dot(5, '#e8441a'); dot(3.5, '#ffa53c'); dot(1.8, '#fff2b0'); }
+    else if (p.kind === 'fist') { g.save(); g.translate(Math.round(p.x), Math.round(p.y - 8)); if (c < 0) g.scale(-1, 1); g.drawImage(p.img, -p.img.width / 2, -p.img.height / 2); g.restore(); }
     else if (p.kind === 'rock') { dot(6, '#3a2420'); dot(4, '#c4501c'); dot(2, '#ffd86a'); }
     else if (p.kind === 'orb') { dot(3.2, p.c); dot(1.5, '#ffffff'); }
     else { dot(3.6, p.c); dot(1.6, '#ffffff'); }
@@ -2168,7 +2637,7 @@ function drawGlows() {
   }
   if (mode === 'play' && !H.dead && H.tip) {
     const it = S.eq.weapon, plus = it ? it.plus : 0;
-    if (S.cls === 'mage') glow(g, H.tip[0], H.tip[1], 9 + Math.sin(clock * 5) * 2, '#2a90d0', .8);
+    glow(g, H.tip[0], H.tip[1], 7 + Math.sin(clock * 5) * 2, ELEM[elem()].dk, .8);
     if (plus >= 4) {
       const c = plus >= 10 ? '#ff6a10' : plus >= 7 ? '#d8a020' : '#2a90e0';
       glow(g, H.tip[0], H.tip[1], 8 + plus * .7 + Math.sin(clock * 8) * 2, c, .75);
@@ -2341,13 +2810,19 @@ function buildHUD() {
   const gap = () => { const d = document.createElement('div'); d.className = 'gap'; bar.appendChild(d); };
   HUD.pot = [slot('hp', '1', () => drink(0)), slot('mp', '2', () => drink(1))];
   gap();
-  const c = { knight: 'k', archer: 'a', mage: 'm' }[S.cls];
-  for (let i = 0; i < 4; i++) { HUD.slot.push(slot(c + i, 'QWER'[i], () => cast(i), i === 3 ? 'ult' : '')); HUD.slot[i].b.setAttribute('aria-label', SKILLS[S.cls][i].n); }
+  for (let i = 0; i < 4; i++) HUD.slot.push(slot('dash', 'QWER'[i], () => cast(i), i === 3 ? 'ult' : ''));
   gap();
   HUD.dash = slot('dash', '␣', () => dash(null));
-  const f = $('#facecv').getContext('2d'), img = SPR[S.cls].f[0];
-  f.clearRect(0, 0, 21, 21); f.drawImage(img, 0, 0, img.width, 19, Math.floor((21 - img.width) / 2), 2, img.width, 19);
+  heroLook();
   menuDirty = true;
+}
+/* 검이 바뀌면 기술 그림과 얼굴을 다시 그린다 */
+function heroLook() {
+  if (!HUD) return;
+  const el = elem();
+  skills().forEach((sk, i) => { const b = HUD.slot[i]; b.b.querySelector('img').src = glyphURL(sk.g, el); b.b.setAttribute('aria-label', sk.n); b.b.style.setProperty('--el', ELEM[el].c); });
+  const f = $('#facecv').getContext('2d'), img = heroSprite(el).f[0];
+  f.clearRect(0, 0, 21, 21); f.drawImage(img, 0, 0, img.width, 19, Math.floor((21 - img.width) / 2), 2, img.width, 19);
 }
 function cooldown(s, left, total) {
   const k = left > 0 ? Math.ceil(left / total * 60) / 60 : 0;
@@ -2370,7 +2845,7 @@ function hud(dt) {
   setHTML($('#gold'), `금화 ${comma(S.gold)}`);
   setHTML($('#zone'), ZONES[zoneIndex(H.y)].n + (S.tier ? ` (${S.tier + 1}단계)` : ''));
   HUD.slot.forEach((s, i) => {
-    const sk = SKILLS[S.cls][i], lock = !S.sk[i];
+    const sk = skills()[i], lock = !S.sk[i];
     s.b.classList.toggle('lock', lock); s.b.classList.toggle('nomp', !lock && H.mp < sk.mp);
     setHTML(s.n, lock ? 'Lv' + SKILL_REQ[i] : String(sk.mp));
     cooldown(s, H.cds[i], sk.cd * (1 - ST.cdr / 100));
@@ -2425,17 +2900,20 @@ function closeWin() {
 }
 function refreshStats() {
   const rh = H.hp / ST.hp, rm = H.mp / ST.mp;
-  calc();
+  calc(); heroLook(); H.cast = null;
   H.hp = ST.hp * clamp(rh, 0, 1); H.mp = ST.mp * clamp(rm, 0, 1);
 }
 const statText = (k, v) => {
   const a = AFF[k], n = a ? a.n : { atk: '공격력', def: '방어력', hp: '생명력', spd: '이동 속도', crit: '치명타 확률' }[k];
   return `${n} +${Math.round(v)}${a && a.p ? '%' : ''}`;
 };
+const ELEM_DESC = { steel: '균형 잡힌 기본 검. 기술은 돌진과 검의 비.', fire: '맞은 적이 불타 오른다.', ice: '맞은 적이 느려지고 가끔 얼어붙는다.', volt: '번개가 옆의 적에게 튄다.', wind: '세 번째 공격마다 바람 칼날이 날아간다.', earth: '가끔 적을 기절시킨다. 묵직하다.', venom: '독이 쌓일수록 더 아프다.', shadow: '벤 피해의 일부가 생명력으로 돌아온다.', light: '세 번째 공격마다 조금씩 회복한다.' };
 const itemTitle = it => `<span style="color:${RAR[it.rar].c}">${it.plus ? '+' + it.plus + ' ' : ''}${it.name}</span>`;
 function itemInfo(it, compare) {
   const s = itemStats(it);
-  let h = `<h4>${itemTitle(it)}</h4><div class="dim">${RAR[it.rar].n} ${SLOTN[it.slot]}, 아이템 레벨 ${it.il}</div><div>${Object.entries(s).map(([k, v]) => statText(k, v)).join('<br>')}</div>`;
+  const kind = it.slot === 'weapon' ? `${ELEM[SWORDS[it.sw].el].n} ${SHAPE[SWORDS[it.sw].sh].n}` : SLOTN[it.slot];
+  let h = `<h4>${itemTitle(it)}</h4><div class="dim">${RAR[it.rar].n} ${kind}, 아이템 레벨 ${it.il}</div><div>${Object.entries(s).map(([k, v]) => statText(k, v)).join('<br>')}</div>`;
+  if (it.slot === 'weapon') h += `<div style="color:${ELEM[SWORDS[it.sw].el].c}">${ELEM_DESC[SWORDS[it.sw].el]}</div>`;
   if (it.rar === 4) h += `<div style="color:${RAR[4].c}">${LEGEND[it.slot].d}</div>`;
   if (compare) {
     const d = power(it) - power(S.eq[it.slot]);
@@ -2445,7 +2923,7 @@ function itemInfo(it, compare) {
 }
 function cell(it, key, mark) {
   if (!it) return `<button class="cell" data-a="sel" data-v="${key}" aria-label="빈 칸"></button>`;
-  return `<button class="cell ${sel === key ? 'sel' : ''}" data-a="sel" data-v="${key}" style="border-color:${RAR[it.rar].c}" aria-label="${it.name}"><img src="${itemIconURL(it, S.cls)}" alt="">${it.plus ? `<u>+${it.plus}</u>` : ''}${mark || ''}</button>`;
+  return `<button class="cell ${sel === key ? 'sel' : ''}" data-a="sel" data-v="${key}" style="border-color:${RAR[it.rar].c}" aria-label="${it.name}"><img src="${itemIconURL(it)}" alt="">${it.plus ? `<u>+${it.plus}</u>` : ''}${mark || ''}</button>`;
 }
 function selected() {
   if (!sel) return null;
@@ -2482,14 +2960,13 @@ const WIN = {
   },
   stats() {
     const rows = [['str', '힘', '공격력 +2'], ['vit', '체력', '생명력 +18, 방어력 +0.6'], ['mnd', '정신', '마나 +8, 기술 위력 +2.5%'], ['luk', '행운', '치명타 +0.5%, 금화 +2%']];
-    return `<div class="row"><div class="g"><b class="gold">${CLS[S.cls].n}</b> 레벨 ${S.lv}<div class="dim">${S.lv >= MAX_LV ? '최고 레벨' : `다음 레벨까지 ${comma(need(S.lv) - S.xp)}`}</div></div><div>남은 점수 <b class="gold">${S.sp}</b></div></div>` +
+    return `<div class="row"><div class="g"><b class="gold">검사</b> 레벨 ${S.lv}<div class="dim">${S.lv >= MAX_LV ? '최고 레벨' : `다음 레벨까지 ${comma(need(S.lv) - S.xp)}`}</div></div><div>남은 점수 <b class="gold">${S.sp}</b></div></div>` +
       rows.map(([k, n, d]) => `<div class="row"><div class="g">${n} <b class="gold">${S.st[k]}</b><div class="dim">${d}</div></div><button data-a="stat" data-v="${k}" ${S.sp ? '' : 'disabled'}>+1</button><button data-a="stat5" data-v="${k}" ${S.sp >= 5 ? '' : 'disabled'}>+5</button></div>`).join('') +
       `<div class="info">공격력 ${ST.atk}, 생명력 ${comma(ST.hp)}, 마나 ${ST.mp}<br>방어력 ${ST.def} (피해 ${Math.round(100 - 7000 / (70 + ST.def))}% 감소)<br>치명타 ${Math.round(ST.crit)}% / 피해 ${Math.round(ST.critd)}%<br>공격 속도 +${Math.round(ST.aspd)}%, 이동 속도 +${Math.round(ST.spd)}%<br>기술 위력 ${Math.round(ST.power * 100)}%, 재사용 단축 ${Math.round(ST.cdr)}%<br>생명력 흡수 ${Math.round(ST.leech)}%</div>`;
   },
   skills() {
-    const c = { knight: 'k', archer: 'a', mage: 'm' }[S.cls];
-    return `<div class="row"><div class="g dim">레벨이 오를 때마다 기술 점수 1점. 올릴 때마다 위력이 25% 늘어납니다.</div><div>점수 <b class="gold">${S.kp}</b></div></div>` +
-      SKILLS[S.cls].map((s, i) => `<div class="row"><img src="${iconURL(c + i)}" alt=""><div class="g"><b class="gold">${s.n}</b> <span class="dim">${'QWER'[i]}</span><div class="pips">${[0, 1, 2, 3, 4].map(k => `<i class="${k < S.sk[i] ? 'on' : ''}"></i>`).join('')}</div><div>${s.d}</div><div class="dim">마나 ${s.mp}, 재사용 ${s.cd}초</div></div>${!S.sk[i] ? `<span class="dim">Lv${SKILL_REQ[i]}</span>` : `<button data-a="skill" data-v="${i}" ${S.kp && S.sk[i] < SKILL_MAX ? '' : 'disabled'}>${S.sk[i] >= SKILL_MAX ? '완성' : '올리기'}</button>`}</div>`).join('');
+    return `<div class="row"><div class="g dim">기술은 착용한 검의 속성(${ELEM[elem()].n})을 따릅니다. 검을 바꾸면 W E R이 달라지고, 올린 단계는 그대로입니다.</div><div>점수 <b class="gold">${S.kp}</b></div></div>` +
+      skills().map((s, i) => `<div class="row"><img src="${glyphURL(s.g, elem())}" alt=""><div class="g"><b class="gold">${s.n}</b> <span class="dim">${'QWER'[i]}</span><div class="pips">${[0, 1, 2, 3, 4].map(k => `<i class="${k < S.sk[i] ? 'on' : ''}"></i>`).join('')}</div><div>${s.d}</div><div class="dim">마나 ${s.mp}, 재사용 ${s.cd}초</div></div>${!S.sk[i] ? `<span class="dim">Lv${SKILL_REQ[i]}</span>` : `<button data-a="skill" data-v="${i}" ${S.kp && S.sk[i] < SKILL_MAX ? '' : 'disabled'}>${S.sk[i] >= SKILL_MAX ? '완성' : '올리기'}</button>`}</div>`).join('');
   },
   elder() {
     const q = QUESTS[S.q.i];
@@ -2500,7 +2977,7 @@ const WIN = {
   shop() {
     if (winTab === 'buy') {
       const pots = ['생명 물약', '마나 물약'].map((n, i) => `<div class="row"><img src="${iconURL(i ? 'mp' : 'hp')}" alt=""><div class="g">${n} <span class="dim">보유 ${S.pot[i]}</span><div class="dim">${i ? '마나 60%' : '생명력 45%'} 회복</div></div><button data-a="pot" data-v="${i},1" ${S.gold >= potPrice(i) ? '' : 'disabled'}>${potPrice(i)}</button><button data-a="pot" data-v="${i},5" ${S.gold >= potPrice(i) * 5 ? '' : 'disabled'}>5개</button></div>`).join('');
-      const items = S.stock.map((it, i) => it ? `<div class="row"><button class="cell ${sel === 's:' + i ? 'sel' : ''}" style="width:40px;flex:0 0 40px;border-color:${RAR[it.rar].c}" data-a="sel" data-v="s:${i}" aria-label="${it.name} 자세히"><img src="${itemIconURL(it, S.cls)}" alt=""></button><div class="g">${itemTitle(it)}<div class="${better(it) ? 'up' : 'dim'}">${SLOTN[it.slot]}${better(it) ? ' ▲ 더 좋음' : ''}</div></div><button data-a="buy" data-v="${i}" ${S.gold >= buyPrice(it) ? '' : 'disabled'}>${comma(buyPrice(it))}</button></div>${sel === 's:' + i ? `<div class="info">${itemInfo(it, true)}</div>` : ''}` : '<div class="row dim">팔린 물건</div>').join('');
+      const items = S.stock.map((it, i) => it ? `<div class="row"><button class="cell ${sel === 's:' + i ? 'sel' : ''}" style="width:40px;flex:0 0 40px;border-color:${RAR[it.rar].c}" data-a="sel" data-v="s:${i}" aria-label="${it.name} 자세히"><img src="${itemIconURL(it)}" alt=""></button><div class="g">${itemTitle(it)}<div class="${better(it) ? 'up' : 'dim'}">${SLOTN[it.slot]}${better(it) ? ' ▲ 더 좋음' : ''}</div></div><button data-a="buy" data-v="${i}" ${S.gold >= buyPrice(it) ? '' : 'disabled'}>${comma(buyPrice(it))}</button></div>${sel === 's:' + i ? `<div class="info">${itemInfo(it, true)}</div>` : ''}` : '<div class="row dim">팔린 물건</div>').join('');
       return `<div class="gold">금화 ${comma(S.gold)}</div>${pots}${items}<div class="btns"><button data-a="refresh" ${S.gold >= refreshPrice() ? '' : 'disabled'}>물건 새로 들이기 (금화 ${refreshPrice()})</button></div>`;
     }
     if (winTab === 'sell') {
@@ -2532,7 +3009,7 @@ const WIN = {
     return `<p>불씨는 아직 꺼지지 않았습니다. 마을에서 다시 일어날 수 있습니다.</p><div class="info">금화의 5%를 잃습니다. 장비와 레벨은 그대로입니다.</div><div class="btns"><button class="go" data-a="revive">마을에서 일어나기</button></div>`;
   },
   ending() {
-    return `<p>용이 삼켰던 불씨가 다시 타오릅니다. 마을 화덕에 불이 돌아왔습니다.</p><div class="info">${CLS[S.cls].n}, 레벨 ${S.lv}</div><p class="dim">촌장에게 보상을 받은 뒤, 더 강한 세계에 도전할 수 있습니다.</p><div class="btns"><button class="go" data-a="close">계속하기</button></div>`;
+    return `<p>용이 삼켰던 불씨가 다시 타오릅니다. 마을 화덕에 불이 돌아왔습니다.</p><div class="info">검사, 레벨 ${S.lv}</div><p class="dim">촌장에게 보상을 받은 뒤, 더 강한 세계에 도전할 수 있습니다.</p><div class="btns"><button class="go" data-a="close">계속하기</button></div>`;
   }
 };
 function renderWin() {
@@ -2698,7 +3175,7 @@ function drawForge(c, t, dt) {
 }
 function idleStage(fn) {
   const it = selected();
-  forgeImg = it ? loadImg(itemIconURL(it, S.cls)) : null;
+  forgeImg = it ? loadImg(itemIconURL(it)) : null;
   anim(fn);
 }
 function doForge() {
@@ -2777,7 +3254,7 @@ function openBox() {
   $('#boxbtn').disabled = true;
   $('#boxgold').textContent = `금화 ${comma(S.gold)}`;
   $('#result').innerHTML = '<span class="dim">상자가 덜컹거립니다</span>';
-  const img = loadImg(itemIconURL(it, S.cls)), col = RAR[rar].c, hold = 1.3 + rar * .15;
+  const img = loadImg(itemIconURL(it)), col = RAR[rar].c, hold = 1.3 + rar * .15;
   let ticks = 0, burstDone = false;
   anim((c, t, dt) => {
     c.fillStyle = '#140d0a'; c.fillRect(0, 0, 160, 104);
@@ -2814,31 +3291,14 @@ function showTitle() {
   const saved = load();
   mode = 'title'; paused = true; ptr = null; winId = null;
   $('#win').style.display = 'none'; $('#hud').style.display = 'none';
-  newState('knight'); calc(); initWorld(); spawnHero(480, 2285); zoneNow = -1;
+  newState('sword'); calc(); initWorld(); spawnHero(480, 2285); zoneNow = -1;
   const t = $('#title');
   t.style.display = 'flex';
   const main = () => {
     cancelAnimationFrame(titleRaf);
-    t.innerHTML = `<h1>왕국의<br>불씨</h1><p>용이 삼킨 불씨를 되찾는 한 영웅의 이야기</p><div class="col">${saved ? `<button class="go" id="cont">이어하기 (${CLS[saved.cls].n} 레벨 ${saved.lv})</button>` : ''}<button class="${saved ? '' : 'go'}" id="fresh">새로 시작</button></div>`;
+    t.innerHTML = `<h1>CINDER<br>BRAND</h1><p>꺼져 가는 불씨를 쥔 검사 한 명의 이야기</p><div class="col">${saved ? `<button class="go" id="cont">이어하기 (레벨 ${saved.lv})</button>` : ''}<button class="${saved ? '' : 'go'}" id="fresh">새로 시작</button></div>`;
     if (saved) $('#cont').onclick = () => { audioInit(); sfx('portal'); startGame(saved); };
-    $('#fresh').onclick = () => { audioInit(); sfx('ui'); choose(); };
-  };
-  const choose = () => {
-    t.innerHTML = `<p>${saved ? '새 영웅을 고르면 지금까지의 기록은 지워집니다.' : '어떤 영웅으로 떠날까요?'}</p><div class="col">${Object.entries(CLS).map(([k, c]) => `<button class="hero" data-c="${k}"><canvas width="33" height="33"></canvas><div><strong>${c.n}</strong>${c.d}</div></button>`).join('')}<button id="back">뒤로</button></div>`;
-    $('#back').onclick = () => { sfx('ui'); main(); };
-    const list = [...t.querySelectorAll('.hero')];
-    list.forEach(b => b.onclick = () => { audioInit(); sfx('level'); newState(b.dataset.c); startGame(S, true); });
-    const loop = now => {
-      list.forEach((b, i) => {
-        const c = b.querySelector('canvas').getContext('2d'), sp = SPR[b.dataset.c], img = sp.f[Math.floor(now / 170 + i) % 4];
-        const weapon = SPR[{ knight: 'sword', archer: 'bow', mage: 'staff' }[b.dataset.c]];
-        c.imageSmoothingEnabled = false; c.clearRect(0, 0, 33, 33);
-        c.drawImage(weapon, 23, 28 - weapon.height - (b.dataset.c === 'archer' ? 3 : 0));
-        c.drawImage(img, 16 - img.width / 2, 30 - img.height);
-      });
-      titleRaf = requestAnimationFrame(loop);
-    };
-    titleRaf = requestAnimationFrame(loop);
+    $('#fresh').onclick = () => { audioInit(); sfx('level'); newState('sword'); startGame(S, true); };
   };
   main();
 }
@@ -2850,7 +3310,7 @@ function startGame(data, fresh) {
   $('#title').style.display = 'none'; $('#hud').style.display = 'block';
   buildHUD(); snapCamera();
   pillar(H.x, H.y, 13, '#ffd86a', 1.1); ring(H.x, H.y, 4, 60, '#ffd86a', .7, 7); burst(H.x, H.y, ['#ffd86a', '#fff2b0'], 34, 120);
-  banner('불씨 마을', fresh ? '촌장에게 임무를 받고 위쪽 숲으로 가세요' : '다시 오셨군요');
+  banner('불씨 마을', fresh ? '가방에서 다른 검을 착용해 보세요. 촌장이 임무를 기다립니다' : '다시 오셨군요');
   save();
 }
 
