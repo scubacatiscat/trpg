@@ -7,25 +7,26 @@
 <style>
 @font-face{font-family:G11;src:url(font/Galmuri11.woff2) format('woff2');font-display:swap}
 @font-face{font-family:G9;src:url(font/Galmuri9.woff2) format('woff2');font-display:swap}
-:root{--soot:#17110f;--iron:#382c25;--hi:#66513f;--lo:#1f1713;--edge:#090605;--bone:#f1e4c4;--dim:#a99679;--ember:#ff7a2a;--gold:#f2b843}
+:root{--soot:#0e111b;--iron:#2a3148;--hi:#5d6a8c;--lo:#141828;--edge:#07080f;--bone:#eef0f8;--dim:#98a2c0;--ember:#ff7a2a;--gold:#f2c24a}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 html,body{width:100%;height:100%;overflow:hidden;background:var(--soot);color:var(--bone);font-family:G11,monospace;font-size:12px;line-height:1.55;overscroll-behavior:none}
 canvas,img{image-rendering:pixelated;display:block}
 #cv{position:fixed;left:0;top:0;touch-action:none}
-.plate{background:var(--iron);border:2px solid var(--edge);box-shadow:inset 2px 2px 0 var(--hi),inset -2px -2px 0 var(--lo)}
-button{font:inherit;color:var(--bone);background:var(--iron);border:2px solid var(--edge);box-shadow:inset 2px 2px 0 var(--hi),inset -2px -2px 0 var(--lo);padding:6px 10px;cursor:pointer;touch-action:manipulation}
-button:active{box-shadow:inset 2px 2px 0 var(--lo),inset -2px -2px 0 var(--hi);transform:translateY(1px)}
+.plate{border:solid transparent;border-width:9px;border-image:var(--fp) 4 fill/9px/0 stretch}
+button{font:inherit;color:var(--bone);background:none;border:solid transparent;border-width:9px;border-image:var(--fb) 4 fill/9px/0 stretch;padding:0 3px;cursor:pointer;touch-action:manipulation;text-shadow:1px 1px 0 #000}
+button:active{border-image-source:var(--fbd);transform:translateY(1px)}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 button:disabled{color:#7d6e5c;cursor:default;transform:none}
-button.go{background:#8a3a16;--hi:#d8702c;--lo:#4a1c08}
+button.go{border-image-source:var(--fg)}
+button.go:active{border-image-source:var(--fbd)}
 #hud{position:fixed;inset:0;pointer-events:none;display:none}
 #me{position:absolute;left:calc(6px + env(safe-area-inset-left));top:calc(6px + env(safe-area-inset-top));display:flex;gap:5px;pointer-events:auto}
-#face{width:46px;height:46px;background:#24190f;position:relative}
-#face canvas{width:42px;height:42px}
+#face{width:54px;height:54px;position:relative}
+#face canvas{width:36px;height:36px}
 #lv{position:absolute;right:-4px;bottom:-6px;background:var(--edge);color:var(--gold);padding:0 4px;font-size:12px;line-height:16px;border:1px solid var(--hi)}
 .bars{width:min(148px,40vw)}
-.bar{height:13px;border:2px solid var(--edge);background:#140c09;margin-bottom:2px;position:relative;overflow:hidden}
-.bar i{position:absolute;left:0;top:0;bottom:0;box-shadow:inset 0 2px 0 #fff4,inset 0 -2px 0 #0006}
+.bar{height:15px;border:solid transparent;border-width:6px;border-image:var(--fi) 4 fill/6px/0 stretch;margin-bottom:2px;position:relative;overflow:hidden;background-clip:padding-box}
+.bar i{position:absolute;left:0;top:0;bottom:0;box-shadow:inset 0 2px 0 #fff4,inset 0 -2px 0 #0006;background-image:repeating-linear-gradient(90deg,transparent 0 5px,#0005 5px 6px)}
 .bar .lag{background:#f4e0b0;box-shadow:none;transition:width .5s ease-out}
 .bar b{position:absolute;inset:0;text-align:center;font:10px/9px G9,monospace;font-weight:normal;text-shadow:1px 1px 0 #000,-1px 0 0 #000}
 #hpb i:not(.lag){background:#c33832}
@@ -33,8 +34,8 @@ button.go{background:#8a3a16;--hi:#d8702c;--lo:#4a1c08}
 #xpb{height:6px}
 #xpb i{background:#d8a02c}
 #right{position:absolute;right:calc(6px + env(safe-area-inset-right));top:calc(6px + env(safe-area-inset-top));pointer-events:auto;text-align:right}
-#mini{width:92px;height:92px;border:2px solid var(--edge);box-shadow:0 0 0 2px var(--hi),0 0 0 4px var(--edge);margin:4px 4px 8px auto}
-#gold{display:inline-block;padding:1px 8px;color:var(--gold);min-width:64px}
+#mini{width:112px;height:112px;padding:0;border:solid transparent;border-width:9px;border-image:var(--fp) 4 fill/9px/0 stretch;margin:0 0 4px auto}
+#gold{display:inline-block;padding:0 4px;color:var(--gold);min-width:64px;border-width:7px;border-image:var(--fp) 4 fill/7px/0 stretch}
 #zone{margin-top:4px;font:10px G9,monospace;text-shadow:1px 1px 0 #000,-1px -1px 0 #000}
 #track{position:absolute;left:calc(6px + env(safe-area-inset-left));top:calc(62px + env(safe-area-inset-top));max-width:min(190px,48vw);text-align:left;pointer-events:auto;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;background:none;border:0;box-shadow:none;padding:2px 0;font-size:11px;line-height:1.45}
 #track em{font-style:normal;color:var(--gold);display:block}
@@ -70,15 +71,15 @@ button.go{background:#8a3a16;--hi:#d8702c;--lo:#4a1c08}
 .gap{flex:0 0 4px}
 @media (pointer:coarse){.slot .k{display:none}}
 #win{position:fixed;inset:0;background:#0a0605b8;display:none;align-items:center;justify-content:center;padding:8px;z-index:5}
-#wbox{width:min(400px,100%);max-height:100%;display:flex;flex-direction:column;background:#2a1f19;box-shadow:0 0 0 2px var(--edge),0 0 0 4px var(--hi),0 0 0 6px var(--edge)}
-#whead{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 4px 10px;background:#4a2f1e;border-bottom:2px solid var(--edge);box-shadow:inset 0 2px 0 #7a5030}
+#wbox{width:min(400px,100%);max-height:100%;display:flex;flex-direction:column;border:solid transparent;border-width:12px;border-image:var(--fp) 4 fill/12px/0 stretch}
+#whead{display:flex;align-items:center;justify-content:space-between;padding:2px 0 6px 2px;border-bottom:3px solid #0a0c14;box-shadow:0 3px 0 #5d6a8c}
 #whead b{font-weight:normal;color:var(--gold);font-size:14px}
-#wx{width:34px;height:30px;padding:0}
-#tabs{display:flex;gap:2px;padding:4px 6px 0}
+#wx{width:42px;height:38px;padding:0}
+#tabs{display:flex;gap:2px;padding:8px 0 0}
 #tabs button{flex:1}
-#tabs button.on{background:#8a3a16;--hi:#d8702c;--lo:#4a1c08}
-#wbody{padding:10px;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}
-.row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #4a382c}
+#tabs button.on{border-image-source:var(--fg)}
+#wbody{padding:10px 2px;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}
+.row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:3px dotted #3a4468}
 .row:last-child{border-bottom:0}
 .row .g{flex:1;min-width:0}
 .row img{width:36px;height:36px;flex:0 0 36px}
@@ -86,28 +87,37 @@ button.go{background:#8a3a16;--hi:#d8702c;--lo:#4a1c08}
 .gold{color:var(--gold)}
 .up{color:#8fe06a}.down{color:#ff7060}
 .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
-.cell{aspect-ratio:1;background:#160f0c;border:2px solid #3d2e24;padding:0;box-shadow:none;position:relative}
+.cell{aspect-ratio:1;background:none;border:solid transparent;border-width:6px;border-image:var(--fi) 4 fill/6px/0 stretch;padding:0;position:relative}
+.cell:active{border-image-source:var(--fi);transform:none}
 .cell img{width:80%;height:80%;margin:auto}
 .cell.sel{outline:2px solid #fff;outline-offset:0}
 .cell u{position:absolute;right:1px;bottom:-1px;font:10px G9,monospace;text-decoration:none;color:#fff;text-shadow:1px 1px 0 #000}
 .cell s{position:absolute;left:1px;top:-2px;font:10px G9,monospace;text-decoration:none;color:#8fe06a;text-shadow:1px 1px 0 #000}
 .eq{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;text-align:center;font:10px G9,monospace}
 .eq .cell{display:block;width:100%;max-width:48px;margin:0 auto}
-.info{margin-top:10px;padding:8px;background:#160f0c;border:2px solid #3d2e24;min-height:40px}
+.info{margin-top:10px;padding:2px 4px;border:solid transparent;border-width:9px;border-image:var(--fi) 4 fill/9px/0 stretch;min-height:40px}
 .info h4{font-weight:normal;font-size:13px}
 .btns{display:flex;gap:6px;margin-top:8px}
 .btns button{flex:1}
 .pips{display:flex;gap:2px;margin-top:2px}
-.pips i{width:8px;height:6px;background:#160f0c;border:1px solid #000}
+.pips i{width:8px;height:6px;background:#10131e;border:1px solid #000}
 .pips i.on{background:var(--ember)}
-.stage{display:block;margin:0 auto 8px;background:#140d0a;border:2px solid var(--edge);width:100%;max-width:320px}
-#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;z-index:6;overflow-y:auto;background:linear-gradient(#0a060580,#0a060530 40%,#0a0605c0)}
-#title h1{font-size:40px;font-weight:normal;line-height:1.2;color:#ffd27a;text-align:center;text-shadow:3px 0 0 #2a0c04,-3px 0 0 #2a0c04,0 3px 0 #2a0c04,0 -3px 0 #2a0c04,0 6px 0 #c2461a,0 9px 0 #2a0c04}
+.mats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:6px 0}
+.mat{text-align:center;font:10px/1.2 G9,monospace;padding:2px 0;background:#10131e;border:2px solid #3a4468}
+.mat img{width:24px;height:24px;margin:0 auto}
+.mat.no{opacity:.35}
+.need{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.need span{display:inline-flex;align-items:center;gap:2px;font:10px G9,monospace;background:#10131e;border:2px solid #3a4468;padding:0 3px}
+.need span.no{border-color:#8a2c2c;color:#ff8a7a}
+.need img{width:16px;height:16px}
+.stage{display:block;margin:0 auto 8px;background:#0a0c14;border:3px solid #5d6a8c;outline:3px solid #07080f;width:100%;max-width:320px}
+#title{position:fixed;inset:0;image-rendering:pixelated;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;z-index:6;overflow-y:auto;background:linear-gradient(#0a060580,#0a060530 40%,#0a0605c0)}
+#title h1{font-size:40px;font-weight:normal;line-height:1.2;color:#ffe6a0;text-align:center;text-shadow:3px 0 0 #0a0c1c,-3px 0 0 #0a0c1c,0 3px 0 #0a0c1c,0 -3px 0 #0a0c1c,0 6px 0 #3a5aa8,0 9px 0 #0a0c1c}
 #title p{text-align:center;text-shadow:1px 1px 0 #000,-1px -1px 0 #000;max-width:300px}
 #title .col{display:flex;flex-direction:column;gap:8px;width:min(330px,100%);margin-top:14px}
 #title button{padding:10px}
 .hero{display:flex;gap:12px;align-items:center;text-align:left}
-.hero canvas{width:66px;height:66px;flex:0 0 66px;background:#1a110d;border:2px solid var(--edge)}
+.hero canvas{width:66px;height:66px;flex:0 0 66px;background:#10131e;border:3px solid #5d6a8c;outline:3px solid #07080f}
 .hero strong{display:block;font-weight:normal;font-size:15px;color:var(--gold)}
 @media (max-height:520px){#track{top:calc(58px + env(safe-area-inset-top))}#mini{width:70px;height:70px}#boss{top:8px;width:min(260px,40vw)}#log{bottom:110px}.slot{max-width:46px}#banner{top:20%}#title h1{font-size:28px}}
 @media (prefers-reduced-motion:reduce){#banner.show{animation:fade 2.2s forwards}.slot.ready{animation:none}}
@@ -135,6 +145,142 @@ button.go{background:#8a3a16;--hi:#d8702c;--lo:#4a1c08}
 <div id="title"></div>
 <script>
 'use strict';
+const REG_CS = 12, REG_W = 130, REG_H = 131;
+const REG_ROWS = [
+'0000000000001111110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000001111110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000001111110000000000000000000000000000000000000000000000000ccccccccccccccccccccccccccccccccccccccc000000000000000000000000',
+'0000000000001111110000000000000000000000000000000000000000000000000ccccccccccccccccccccccccccccccccccccc00000000000000000000000000',
+'0011111111111111111111111111111000000000000000000000000000000000000c0ccccccccccccccccccccccccccccccccccc00000000000000000000000000',
+'0011111111111111111111111111111000000000000000000000000000000000000c0ccccccccccccccccccccccccccccccccccccccc0000000000000000000000',
+'0011111111111111111111111111111000000000000000000000000000000000000c0ccccccccccccccccccccccccccccccccccccc000000000000000000000000',
+'0011111111111111111111111111111000000000000000000000000000000000000c0cccccccccccccccccccccccccccccccccccc0000000000000000000000000',
+'0011111111111111111111111111111110000000000000000000000000000000000c0cccccccccccccccccccccccccccccccccccccc00000000000000000000000',
+'0011111111111111111111111111111111110000000000000000000000000000000c0cccccccccccccccddddddddccccccc0000000000000000000000000000000',
+'0011111111111111111111111111111111111000000000000000000000000000000c0cccccccccccccccddddddddcccccccccc0000000000000000000000000000',
+'0000000001111111111111111111111111111110000000000000000000000000000cccccccccccccccccdd0000ddccccccccccc000000000000000000000000000',
+'00000000111111111111111111111111111111110000000000000000000000000000ccccccccccccccccdd0000ddccccc00000c000000000000000000000000000',
+'000000011111111111111111111111111111111110000000000000000000000000000000000000000ddd0000000000000000000000000000000000000000000000',
+'000000111111111111111111111111111111111110000000000000000000000000000000000000000ddd0000000000000000000000000000000000000000000000',
+'000000111111111111111111111111111111111111000000000000000000000000000000000000000ddd0000000000000000000000000000000000000000000000',
+'000001111111111111111111111111111111111111000000000000000000000000000000000000000ddd0000000000000000000000000000000000000000000000',
+'000001111111111111111111111111111111111111000000000000000000000000000000000000000ddd0000000000000000000000000000000000000000000000',
+'000001111111111111111111111111111111111111000000000000000000000000000000000000000ddd0000000000000000000000000000000000000000000000',
+'000001111111111111111111111111111111111111000000000000000000000000000000000000000ddd0000000000000000000000000000000000000000000000',
+'000001111111111111111111111111111111111111000000000000000000000000000000000000000ddd0000000000000000000000000000000000000000000000',
+'000000111111111111111111111111111111111111000000000000000000000000000000000000000dddd000000000000000000000000000000000000000000000',
+'000000111111111111111111111111111111111111000000000000000000000000000000000000000dddd000000000000000000000000000000000000000000000',
+'000000011111111111111111111111111111111110000000000000000000000000000000000000000ddddd00000000000000000000000000000000000000000000',
+'0000000111111111111111111111111111111111000000000000000000000000000000000000000000dddddddddddd000000000000000000000000000000000000',
+'00000000111111111111111111111111111111122200000000000000000000000000000000000000000ddddddddddd000000000000000000000000000000000000',
+'000000000011111111111111111111111111112222000000000000000000000000000000000000000000dddddddddd000ddd000000000000000000000000000000',
+'000000000001111111111111111111111111022222220000000000000000000000000000000000dddd00dddddddddd000ddd000000000000000000000000000000',
+'000000000000011111111111111111111100000222220000000000000000000000000000000000dddd00dddddddddd000ddd000000000000000000000000000000',
+'000000000000000011111111111111110000000222222200000000000000000000000000000000dddd00dddddddddd000dddddddddddddddd00000000000000000',
+'000000000000000000000111110000000000000002222200000000000000000000000ddddddddddddd00000dddd000000dddddddddddddddd00000000000000000',
+'000000000000000000000000000000000000000002222222000000000000000000000ddddddddddddd00000dddd000000dddddddddddddddd00000000000000000',
+'000000000000000000000000000000000000000000022222000000000000000000000ddddddddddddd00000dddd000000ddd000000000000000000000000000000',
+'000000000000000000000000000000000000000000022222220000000000000000000ddddd0000dddd00000dddd000000ddd000000000000000000000000000000',
+'000000000000000000000000000000000000000000000222220000000000000000000dddd00000dddd00000ddddddddddddd000000000000000000000000000000',
+'000000000000000000000000000000000000000000000222222200000000000000000dddd00000dddddddddddddddddddddd000000000000000000000000000000',
+'000000000000000000000000000000000000000000000002222200000000000000000000000000ddddddddddddddddddd0dd000000000000000000000000000000',
+'000000000000000000000000000000000000000000000002222222000000000000000000000000dddddddddddd0000000000000000000000000000000000000000',
+'00000000000000000000000000000000000000000000000002222200000000000000000000000000000000dddd0000000000000000000000000000000000000000',
+'000000000000000000000000000000000000000000000000022222220000333000000000000000000000000ddd0000000000000000000000000000000000000000',
+'000000000000000000000000000000000000000000000000000222220000333000000000000000000000000ddd0000000000000000000000000000000000000000',
+'000000000000000000000000000000000000000000000000000222222003333300000000000000000000000ddd0000000000000000000000000000000000000000',
+'000000000000000000000000000000000000000000000000000002233333333300000000000000000000000dddddddddddddddddd0000000000000000000000000',
+'000000000000000000000000000000000000000000000000000002333333333300000000000000dd0000000dddddddddddddddddd0000000000000000000000000',
+'00000000000000000000000000000000000000000000000000000333333333333000000000000dddd000000dddddddddddddddddd0000000000000000000000000',
+'0000000000000000000000000000000000000000000000000000033333333333300000000dddddddd000000dddddddddddddddddd0000000000000000000000000',
+'000000000000000000000000000000000000000000000000000033333333333333000000ddddddddd00000000ddd0000000000ddd0000000000000000000000000',
+'000000000000000000000000000000000000000000000000000033333333333333000000ddddddddd00000000ddd0000000000ddd0000000000000000000000000',
+'000000000000000000000000000000000000000000000000000033333333333333000000ddddddddd00000000ddd0000000000ddd0000000000000000000000000',
+'0000000000000000000000000000000000000000000000000003333333333333333000000ddd0dddd0000000dddd0000000000ddd0000000000000000000000000',
+'00000000000000000000000000000000000000000000000000033333333333333330000000000ddddddddddddddd0000000000ddd0000000000000000000000000',
+'00000000000000000000000000000000000000000000000000033333333333333330000000000ddddddddddddddd00000000000000000000000000000000000000',
+'000000000000000000000000000000000000000000000000000333333333333333300000000000dddddddddddddd00000000000000000000000000000000000000',
+'000000000000000000000000000000000000000000000000000333333333333333300000000000000000000ddd0000000000000000000000000000000000000000',
+'00000000000000000000000000000000000000000000000000333333333333333333300000000000000000dddd0000000000000000000000000000000000000000',
+'000000000000000000000000000000000000000000000000033333333333333333333000000000eeeeeeeeeddd0000000000000000000000000000000000000000',
+'000000000000000000000000000000000000000000000033333333333333333333333000000000eeeeeeeeeddddddd000000000000000000000000000000000000',
+'000000000000000000000000000000000044444444443333333333333333300000000000000000eeeeeeeeeddddddd000000000000000000000000000000000000',
+'000000000000000000000000000000004444444444444333333333333333300000000000000000dddd00000ddddddd000000000000000000000000000000000000',
+'000000000000000000000000000000444444444444444433333333333333300000000000000000dddd000000000000000000000000000000000000000000000000',
+'000000000000000000000000000044444444444444444433333333333333000000000000000000dddd000000000000000000000000000000000000000000000000',
+'000000000000000000000000000444444444444444444444433333333300000000000000000000dddd000000000000000000000000000000000000000000000000',
+'000000000000000000000000004444444444444444444444444333330000000000000000000000dddd000000000000000000000000000000000000000000000000',
+'000000000000000000000000044444444444444444444444444333330000000000000000000000dddd000000000000000000000000000000000000000000000000',
+'0000000000000000000000004444444444444444444444444444330000000080000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000004444444444444444444444444443330000088888000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000044444444444444444444444444444444088888888888000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000044444444444444444444444444444444888888888888800000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000444444444444444444444444444444448888888888888000000000000000009999000000000000000000000000000000000000000000',
+'0000000000444444444444444444444444444444444444444444448888888888888800000000000000999999999000000000000000000000000000000000000000',
+'0000000444444444444444444444444444444444444444444444488888888888888800000000000099999999999990000000000000000000000000000000000000',
+'0000444444444444444444444444444444444444444444444444488888888888888800000000099999999999999999000099999900000000000000000000000000',
+'0044444444444444444444444444444444444444444444444444488888888888888800000000099999999999999999999999999999999000000000000000000000',
+'0444444444444444444444444444444444444444444444444444488888888888888800000000099999999999999999999999999999999990000000000000000000',
+'0044444444444444444444444444444444444444444444444444488888888888888800000000999999999999999999999999999909999990000000000000000000',
+'0000444444444444444444444444444444444444444444444444488888888888888000000000999999999999999999999999999909999990000000000000000000',
+'0444444444444444444444444444444444444444444444444444488888888888888800000000999999999999999999999999999999999999000000000000000000',
+'4444444444444444444444444444444444444444444444444444488888888888888000000000999999999999999999999999999999999999000000000000000000',
+'4444444444444444444444444444444444444444444444444444488888888888880000000000999999999999999999999999999999999999000000000000000000',
+'0444444444444444444444444444444444444444444444444444488888888888800000000000999999999999999999999999999999999999000000000000000000',
+'0000000000044444444444444444444444444444444444444444488808880888000000000000999999999999999999999999999999999999000000000000000000',
+'0000000000000000000044444444444444444444444444444444448808880880000000000000999999999999999999999999999999999999000000000000000000',
+'0000000000000000000000004444455554444444444444444444448800888800000000000000099999999999999999999999999999999999000000000000000000',
+'0000000000000000000000004444555554444444444444444444448880088000000000000000099999999999999999999999999999999999000000000000000000',
+'0000000000000000000000000455555554455555444444444444488000000000000000000000000999999999999999999999999999999999900000000000000000',
+'0000000000000000000000000555555555555555444444444478888000000000000000000000000099999999999009999999999999999999900000000000000000',
+'0000000000000000000000005555555555555555444444447777777000000000000000000000000000999999000000009999999999999999990000000000000000',
+'0000000000000000000000055555555555555555544444777777777700000000000000000000000000000000000000000999999999999999900000000000000000',
+'0000000000000000000000555555555555555555544447777777777700000000000000000000000000000000000000000009999999999999900000000000000000',
+'0000000000000000000005555555555555555555544477777777777770777770000000000000000000000000000000000000999999999999900000000000000000',
+'0000000000000000000055555555555555555555544777777777777777777777000000000000000000000000000000000000099999999999900000000000000000',
+'0000000000000000000005555555555555555555500000777777777777777777700000000000000000000000000000000000009999999999900000000000000000',
+'0000000000000000000000555555555555555555500000007777777777777777700000000000000000000000000000000000000999999999000000000000000000',
+'0000000000000000000000005555555555555555000000007777777777777777700000000000000000000000000000000000000999999990000000000000000000',
+'0000000000000000000000000555555555555555000000000777777777777777770000000000000000000000000000000000000009999900000000000000000000',
+'0000000000000000000000004455555555555555000000000000777777777777777000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000000444555555555555000000000000777777777777000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000004444445455555555000000000000777777777000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000004444444444555550000000000000077777770000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000004444444444455500000000000000077777700000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000004444444444405500000000000000007770000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000044444444444000500000000000000007700000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000044444444444000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000044444444440000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000044444444400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000044444444000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000646644444000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000666646466000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000066666466000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000066666466000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000066666466000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+'000000000000000000000006666666600000000000000000000000abbbbb0000000000000000000000000000000000000000000000000000000000000000000000',
+'000000000000000000000006666666600000000000000000000000abbbbb0bbb000000000bb0000000000000000000000000000000000000000000000000000000',
+'00000000000000000000000066666660000000000000000000000aaabbb00bbbb0000000bbbb000000000000000000000000000000000000000000000000000000',
+'00000000000000000000000066666660000000000000000aa0000aaabbb00bbbbbbbbbbbbbb0000000000000000000000000000000000000000000000000000000',
+'000000000000000000000000aaaa666000000000000000aaaa00aaaabbbbbbbbbbbbbbbb0000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000000aaaaa66000000000aaaaaaaaa0aaaaabbbbbbbbbbbbb0000bb0000000000000000000000000000000000000000000000000000000',
+'000000000000000000000000aaaaaaa600000000aaaaaaaaaa00aaaabbbbbbbbbbbb00b0bbb0000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000000aaaaaaa0000000aaaaaaaaaaaaaaaaaabb00000bb00bbb0bbb0000000000000000000000000000000000000000000000000000000',
+'00000000000000000000000000aaaaaaaaa0a0aaaaaaaaaaaaaaaaaaaa0000000bb0bbb0bbb0000000000000000000000000000000000000000000000000000000',
+'00000000000000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbb000bb0bbb0bbb0000000000000000000000000000000000000000000000000000000',
+'000000000000000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbb0000bb0bbb0bbb0000000000000000000000000000000000000000000000000000000',
+'000000000000000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbb0000bb0bbb0bbb0000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbb0000bb0bbb0bbb0000000000000000000000000000000000000000000000000000000',
+'00000000000000000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaabbb0000bb00bb0bb00000000000000000000000000000000000000000000000000000000',
+'000000000000000000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaabbb0000bb00bb00000000000000000000000000000000000000000000000000000000000',
+'000000000000000000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaa0bbb000000000000000000000000000000000000000000000000000000000000000000000',
+'000000000000000000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaa00000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000000000000aaaaaaaaaaaaaaaaaaaaaa00000000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000000000000aaaaaaaaaaaaaaaa00000000000000000000000000000000000000000000000000000000000000000000000000000000000',
+'0000000000000000000000000000000aaaaaaa00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000'
+].join('');
+const MAZE_CAMPS = [[1098, 690, 'golem', 2], [1302, 366, 'golem', 2], [954, 354, 'hound', 3], [942, 594, 'golem', 2], [1074, 354, 'bat', 3], [1134, 426, 'imp', 3], [1074, 534, 'hound', 3], [1026, 618, 'golem', 2], [978, 678, 'drake', 2], [858, 414, 'golem', 2], [954, 750, 'drake', 2], [1242, 534, 'golem', 2], [966, 426, 'imp', 3], [1146, 522, 'hound', 3], [1050, 438, 'imp', 3], [1002, 282, 'skel', 3], [1182, 366, 'hound', 3]];
+const MAZE_CHESTS = [[954, 750], [882, 570], [1242, 594], [1338, 366], [1110, 690], [990, 618], [846, 414], [1218, 366], [1158, 522]];
 /* ===== 기본 도구 ===== */
 const TAU = Math.PI * 2;
 const rand = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
@@ -276,16 +422,16 @@ const ART = {
   treant: ['........eeee......', '.....eeeggGGee....', '...eegggGGGGgeeee.', '..eggGGlGGgggGGGgg', '.egGGlGGggggGGGGGg', 'egGGGGgggeggGGgggg', 'eggGggeeeeeggggeee', '.eegeee..nnneeeenn', '...ee....nNNnnnnNN', '..........nNNNNNNN', '..n......nNNkkNNNN', '..nn.....nNkYYkNNN', '...nn....nNkkkNNNk', '....nn..nNNNNNNkkk', '..n..nnnnNNNNNNNNN', '...nnnnNNNNkkkkkkk', '....n.nNNNNkwkkwkk', '.........nNNkkkkkk', '.........nNNNNNNNN', '.........nNNnNNNNn', '........nNNnNNNnNN', '.......nNNnNNNNnNN', '......nNNn.nNNnNNN', '....nnNNn..nNn.nNN', '...nn.nn..nn....nn'],
   dknight: ['..i...........', '..ii.......qqq', '...ii....qqddd', '....iqqqqdddss', '.....qdddddsss', '......qddkkkkk', '......qddkccdk', '......qddkkkkk', '...qqq.qddsdkd', '..qdddq.qqddkd', '.qdsssdqqdddqq', 'qdssSsddddssds', 'qdsssddqddsssd', '.qdddqqdqdsScs', '..qqq.qdqddscs', '.qxxxq.qqqddss', '.qxxxq.qyyyyyy', '..qqq..qddqddd', '..xx...qsdqdsd', '..xxx..qddq.qd', '...xx.qsddq.qs', '......qdddq.qd', '.....qqqqqq.qq'],
   dragon: ['.....................y', '..............y......y', '..............yy....yr', '...............yy..rrr', '................rrrrRR', 'qq..............rRRRRR', 'qxq............rrRYkRR', 'qxxqq..........rrRRRRR', 'qxxxxqq.........rrRRRk', 'qxrxxxxqq.......rrwRwR', 'qxxrxxxxxqq......rrrrr', 'qxxxrxxxxxxqq....rrRoo', 'qxxxxrxxxxxxxq..rrRooO', 'qxxxxxrxxxxxxxqrrRRooO', 'qxqxxxxrxxxxxxrrRRrooO', 'qq.qxxxxrxxxxrrRRrrooO', 'q...qxxqqrxxrrRRr.rooO', '.....qq..qxrrRRr..rooO', '..........qrRRr..rrooO', '...........rrr..rrRooO', '...............rrRRroo', '..............rrRRr.rr', '..............rRRr...r', '.............yyrr....r', '.............y.y....rr', '...................rr.'],
-  merchant: ['.....nnn', '....nNNN', '....nyyy', '..nnnnnn', '...fffff', '...fkfff', '...fffnn', '....ffff', '..gggggg', '.gGgyyGG', '.gGggGGG', 'ffgggGGG', '...nnnnn', '...gGGGG'],
-  smith: ['........', '.....FFF', '....Ffff', '...Fffff', '...fkfff', '...nffff', '...nnnnn', '..ffnnnn', '.fffqnnn', 'fff.qqqq', 'ff..qqqq', 'ff..qqqq', '....qqqq'],
-  elder: ['........', '.....www', '....wwww', '...wwfff', '...wfkff', '...wwfff', '...wwwww', '..xxwwww', '.xxxxwww', '.xxxxxww', 'ffxxyxxw', '...xxyxx', '...xxyxx', '..xxxyxx', '..yyyyyy'],
+  merchant: ['.....ddd', '....dsSS', '...dsSSS', '...dffff', '...dfkff', '...dffff', '....dfff', '..ddSSSS', '.dSSgGGG', '.dsggGGy', 'nnsggGGG', 'nNngggGG', '.nngggGG', '...ddddd', '...gGGGG'],
+  smith: ['........', '.....qqq', '....qqqq', '...qffff', '...qfkff', '...qnfff', '...qnnnn', '..dSnnnn', '.dSSdnnn', 'dSssdnqq', 'ffsdnqqq', 'ff.dnqqq', 'ff..qqqq', '....qqqq'],
+  elder: ['.....www', '....wwww', '...wwfff', '...wfkff', '...wwfff', '...wwwwf', '..wwwwww', '.dSdwwww', 'dSSsdwww', 'dssdxxwy', 'dsSdxxxy', '.ddxxxxY', '..xxxxyy', '..xxxxyy', '..xxxxxx'],
   sword: ['..w..', '.wSs.', '.wSs.', '.wSs.', '.wSs.', '.wSs.', '.wSs.', '.wSs.', 'yyyyy', '..n..', '..n..', '..y..'],
   bow: ['nn...', 'wnN..', 'w.nN.', 'w..nN', 'w..nN', 'w..yy', 'w..yy', 'w..nN', 'w..nN', 'w.nN.', 'wnN..', 'nn...'],
   staff: ['.ccc.', 'cwwcc', 'cwccc', '.ccc.', '.yNy.', '..N..', '..n..', '..N..', '..n..', '..N..', '..n..', '..N..', '..n..']
 };
 function buildSprites() {
-  SPR.merchant = walker(ART.merchant, { c: 'n', b: 'k', len: 4 });
-  SPR.smith = walker(ART.smith, { c: 'n', b: 'k', len: 4 });
+  SPR.merchant = walker(ART.merchant, { c: 's', b: 'd', len: 4 });
+  SPR.smith = walker(ART.smith, { c: 's', b: 'd', len: 4 });
   SPR.elder = walker(ART.elder, { c: 'x', b: 'n', len: 2 });
   SPR.slime = squishy(fromRows(ART.slime, true));
   SPR.shroom = squishy(fromRows(ART.shroom, true));
@@ -449,71 +595,6 @@ function buildProps() {
   PROP.crystal = [['#7adcf0', '#2f8ab0'], ['#ff6a9a', '#a02458']].map(([a, b]) => prop(14, 20, p => { for (let i = 0; i < 16; i++) { const w = i < 5 ? i + 1 : i > 12 ? 16 - i + 2 : 6; p.r(7 - Math.floor(w / 2), 2 + i, w, 1, b); p.r(7 - Math.floor(w / 2), 2 + i, Math.ceil(w / 2), 1, a); } p.r(1, 14, 3, 5, b); p.r(10, 13, 3, 6, b); }));
 }
 
-/* ===== 세계 ===== */
-const WW = 960, WH = 2400, TOWN_Y = 2105;
-const ZONES = [
-  { y: 0, n: '용의 둥지', amb: [150, 104, 128], base: ['#33212a', '#3a2630', '#2c1c25'], fleck: ['#57333c', '#20131a'], road: '#4c3238' },
-  { y: 460, n: '재의 화산', amb: [186, 134, 118], base: ['#46332f', '#503a34', '#3b2b29'], fleck: ['#2a1d1c', '#6e4a3c'], road: '#63483c' },
-  { y: 960, n: '잊힌 묘지', amb: [112, 132, 180], base: ['#4b5045', '#545a4c', '#41463d'], fleck: ['#6c705c', '#333831'], road: '#6a6254' },
-  { y: 1480, n: '속삭이는 숲', amb: [216, 232, 208], base: ['#43692f', '#4b7434', '#3a5c2a'], fleck: ['#679440', '#2e4a24'], road: '#8a7048' },
-  { y: TOWN_Y, n: '불씨 마을', amb: [255, 232, 204], base: ['#5c7c36', '#66883b', '#537030'], fleck: ['#86a448', '#44602a'], road: '#a08858' }
-];
-const zoneIndex = y => { let i = 0; for (let k = 0; k < ZONES.length; k++) if (y >= ZONES[k].y) i = k; return i; };
-const roadX = y => 480 + Math.sin(y / 190) * 120 * clamp((2150 - y) / 200, 0, 1);
-const LAVA = [[120, 860, 44, 22], [560, 800, 30, 17], [860, 900, 52, 26], [360, 640, 36, 20], [720, 690, 26, 15], [120, 520, 56, 28], [560, 500, 34, 18], [890, 640, 30, 30], [90, 190, 48, 40], [870, 170, 54, 42], [250, 90, 30, 18], [690, 90, 34, 20], [620, 390, 26, 14]];
-let ground;
-function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
-function noise2(x, y) {
-  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
-  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  return lerp(lerp(hash(ix, iy), hash(ix + 1, iy), u), lerp(hash(ix, iy + 1), hash(ix + 1, iy + 1), u), v);
-}
-function buildGround() {
-  ground = canvas(WW, WH);
-  const g = ground.getContext('2d');
-  const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  for (let y = 0; y < WH; y += 4) for (let x = 0; x < WW; x += 4) {
-    const z = ZONES[zoneIndex(y + (noise2(x / 45, y / 45) - .5) * 90 + (hash(x, y) - .5) * 14)];
-    const n = noise2(x / 34, y / 34) + (hash(y, x) - .5) * .22;
-    R(x, y, 4, 4, z.base[n > .62 ? 1 : n < .38 ? 2 : 0]);
-  }
-  for (let i = 0; i < 21000; i++) {
-    const x = ri(0, WW - 4), y = ri(0, WH - 4), zi = zoneIndex(y), z = ZONES[zi];
-    const c = z.fleck[ri(0, 1)];
-    if (zi >= 3) { R(x, y, 1, ri(2, 3), c); R(x + 2, y + 1, 1, 2, c); }
-    else if (zi === 2) { R(x, y, ri(1, 3), 1, c); }
-    else { R(x, y, ri(1, 4), 1, c); R(x + ri(-1, 1), y + 1, 1, ri(1, 3), c); }
-    if (i % 46 === 0) {
-      if (zi >= 3) { const f = pick(['#f4e070', '#f0f0f8', '#f08a9a']); R(x, y - 1, 1, 3, f); R(x - 1, y, 3, 1, f); R(x, y, 1, 1, '#e8a020'); }
-      else if (zi === 2) { R(x, y, 4, 1, '#c8c0a0'); R(x - 1, y - 1, 1, 3, '#c8c0a0'); R(x + 4, y - 1, 1, 3, '#c8c0a0'); }
-      else { let px = x, py = y; for (let k = 0; k < 14; k++) { R(px, py, 2, 1, '#8a3418'); if (k % 4 === 1) R(px, py, 1, 1, '#e0702a'); px += ri(-1, 2); py += ri(-1, 1); } }
-    }
-  }
-  /* 길 */
-  for (let y = 190; y < 2300; y += 2) {
-    const z = ZONES[zoneIndex(y)], cx = roadX(y), w = 17 + noise2(y / 30, 3) * 9;
-    R(cx - w, y, w * 2, 2, z.road);
-    for (let k = 0; k < 4; k++) R(cx + rand(-w - 5, w + 5), y + ri(0, 1), ri(1, 3), 1, hash(k, y) > .5 ? z.road : z.fleck[1]);
-    if (y % 10 === 0) R(cx + rand(-w * .7, w * .7), y, 3, 2, '#0002');
-  }
-  /* 마을 광장 */
-  for (let y = 2130; y < 2390; y += 7) for (let x = 320 + ((y / 7) % 2) * 5; x < 640; x += 11) {
-    if (((x - 480) / 165) ** 2 + ((y - 2255) / 112) ** 2 > 1 + hash(x, y) * .12) continue;
-    R(x, y, 10, 6, ['#9a9084', '#8c8278', '#a69c8e'][ri(0, 2)]); R(x, y + 5, 10, 1, '#6a625a'); R(x, y, 10, 1, '#b8ae9e');
-  }
-  /* 용암 */
-  for (const [cx, cy, rx, ry] of LAVA) {
-    for (let y = -ry - 4; y <= ry + 4; y++) for (let x = -rx - 4; x <= rx + 4; x++) {
-      const d = (x / rx) ** 2 + (y / ry) ** 2 + (noise2((cx + x) / 7, (cy + y) / 7) - .5) * .35;
-      if (d < 1.28) R(cx + x, cy + y, 1, 1, d > 1 ? '#1c1010' : d > .78 ? '#a82c10' : noise2((cx + x) / 9, (cy + y) / 5) > .55 ? '#ffa024' : '#e85a14');
-    }
-  }
-  /* 보스 터 */
-  for (const [x, y, c] of [[810, 1585, '#2e2414'], [190, 1050, '#20242c'], [800, 540, '#201010'], [480, 170, '#1c0c14']]) {
-    for (let a = 0; a < TAU; a += .035) for (const rr of [74, 58]) R(x + Math.cos(a) * rr * 1.2, y + Math.sin(a) * rr * .8, 2, 2, c);
-    for (let i = 0; i < 10; i++) { const a = i * TAU / 10; R(x + Math.cos(a) * 80 - 2, y + Math.sin(a) * 53 - 2, 5, 5, c); }
-  }
-}
 /* ===== 원소와 검 ===== */
 const ELEM = {
   steel: { n: '강철', c: '#cfd8e4', hi: '#ffffff', dk: '#6d7890', hood: ['#1d2136', '#323a5c', '#4d5a86'], scarf: '#e4661f' },
@@ -524,6 +605,9 @@ const ELEM = {
   earth: { n: '대지', c: '#d8a060', hi: '#ffe0b0', dk: '#7a4a28', hood: ['#2e1f16', '#543a26', '#7e5a38'], scarf: '#a8c060' },
   venom: { n: '맹독', c: '#a8e040', hi: '#eaffa0', dk: '#4a7a18', hood: ['#1c2812', '#36481e', '#556a2a'], scarf: '#b060e0' },
   shadow: { n: '그림자', c: '#b07cff', hi: '#e8d8ff', dk: '#4a2a80', hood: ['#0e0a16', '#1e1630', '#322450'], scarf: '#8a3ad0' },
+  magma: { n: '용암', c: '#ff5a1a', hi: '#ffd070', dk: '#5a1408', hood: ['#1e0a08', '#4a1a10', '#8a3018'], scarf: '#ff8a20' },
+  blood: { n: '혈월', c: '#d81f48', hi: '#ffb0c0', dk: '#5a0820', hood: ['#2a0810', '#5a1428', '#8a2040'], scarf: '#ff3a60' },
+  star: { n: '성운', c: '#9a8cff', hi: '#e8e0ff', dk: '#2c2a88', hood: ['#10123a', '#24286a', '#4046a0'], scarf: '#7af0ff' },
   light: { n: '성광', c: '#ffe9a0', hi: '#ffffff', dk: '#c89830', hood: ['#8a7a60', '#c8bc9c', '#eee6cc'], scarf: '#ffd040' }
 };
 const SHAPE = {
@@ -544,8 +628,15 @@ const SWORDS = [
   ['earth', 'cleaver', '바위 도끼검'], ['earth', 'great', '산울림'], ['earth', 'long', '뿌리검'],
   ['venom', 'dagger', '독사의 이빨'], ['venom', 'saber', '늪 낫검'], ['venom', 'rapier', '말벌침'],
   ['shadow', 'katana', '그믐'], ['shadow', 'dagger', '밤그늘'], ['shadow', 'cleaver', '처형인'],
-  ['light', 'long', '새벽의 서약'], ['light', 'great', '성좌'], ['light', 'rapier', '백합']
-].map(([el, sh, n], i) => ({ i, el, sh, n }));
+  ['light', 'long', '새벽의 서약'], ['light', 'great', '성좌'], ['light', 'rapier', '백합'],
+  /* 숨겨진 곳에서만 얻는 특별한 검: 27부터 */
+  ['earth', 'long', '숲의 속삭임', 'leaf'], ['shadow', 'long', '뼈사슬검', 'bone'], ['ice', 'great', '수정 심장', 'crystal'],
+  ['magma', 'cleaver', '용암의 숨결', 'wave'], ['blood', 'saber', '혈월', 'crescent'], ['star', 'rapier', '성운의 침', 'star'], ['light', 'great', '왕의 열쇠', 'key']
+].map(([el, sh, n, look], i) => ({ i, el, sh, n, look, un: !!look }));
+const LOOKC = {
+  leaf: { hi: '#e4f8a0', c: '#7ac060', dk: '#2e5a26' }, bone: { hi: '#fff8e0', c: '#d8ccaa', dk: '#7a6e54' }, crystal: { hi: '#f0fcff', c: '#8fe0ff', dk: '#3a74c0' },
+  wave: { hi: '#ffe8a0', c: '#ff6a20', dk: '#7a1c0c' }, crescent: { hi: '#ffc8d4', c: '#e02850', dk: '#5a0820' }, star: { hi: '#ffffff', c: '#a898ff', dk: '#3030a0' }, key: { hi: '#fffbe0', c: '#ffe08a', dk: '#b07a20' }
+};
 
 /* ===== 덩어리로 도트 빚기 ===== */
 const R4 = (a, b, c, d) => [a, b, c, d];
@@ -614,9 +705,10 @@ function rig(W, H, parts, frames = 8) {
 /* ===== 검 그리기 ===== */
 /* 검 한 자루를 (검신 방향, 가로 방향) 좌표로 그린다. 손에 든 그림과 아이콘이 함께 쓴다 */
 function swordPixels(sw, plot) {
-  const S = SHAPE[sw.sh], E = ELEM[sw.el], v = sw.i % 3, L = S.len, W = S.w;
+  const S = SHAPE[sw.sh], E = sw.look ? Object.assign({}, ELEM[sw.el], LOOKC[sw.look]) : ELEM[sw.el], v = sw.i % 3, L = S.len, W = S.w, look = sw.look;
   for (let a = -4; a < 0; a++) plot(a, 0, a % 2 ? '#6e4226' : '#a56b3c');
   plot(-5, 0, E.c); plot(-5, -1, E.dk);
+  if (look === 'key') { for (const [a2, c2] of [[-5, -2], [-5, 2], [-6, -1], [-6, 1], [-4, -2], [-4, 2], [-7 + 1, 0]]) plot(a2, c2, E.c); plot(-5, -1, E.hi); plot(-5, 1, E.hi); }
   const gw = Math.max(2, Math.ceil(W / 2) + 1);
   const gold = v === 1 ? '#c8d0dc' : v === 2 ? '#e8b830' : '#b8862c';
   for (let c = -gw; c <= gw; c++) { plot(0, c, gold); if (v === 2 && Math.abs(c) === gw) plot(1, c, gold); if (v === 1 && Math.abs(c) === gw) plot(-1, c, gold); }
@@ -624,16 +716,27 @@ function swordPixels(sw, plot) {
   for (let a = 1; a <= L; a++) {
     const t = a / L;
     let w = W, off = S.curve ? Math.round(t * t * S.curve) : 0;
+    if (look === 'wave') off += Math.round(Math.sin(a * .95) * 1.3);
+    if (look === 'crescent') off = Math.round(t * t * 6);
+    if (look === 'leaf' && t > .25 && t < .85) w = W + 2;
+    if (look === 'crystal') w = W + (((a >> 1) % 2) ? 1 : -1);
+    if (look === 'star') w = a > L - 3 ? 1 : 2;
     if (S.flat) w = t < .35 ? 2 : W;
     else if (a > L - W) w = Math.max(1, L - a + 1);
     for (let k = 0; k < w; k++) {
       const c = k - Math.floor((w - 1) / 2) + off;
       let col = k === 0 ? E.hi : k === w - 1 && w > 1 ? E.dk : E.c;
+      if (look === 'bone' && k === w - 1 && a % 3 === 0 && a < L - 2) continue;
+      if (look === 'leaf' && k === Math.floor(w / 2)) col = E.dk;
+      if (look === 'crystal' && k === 1 && a % 4 === 0) col = E.hi;
+      if (look === 'wave' && a % 3 === 0) col = E.hi;
       if (w >= 5 && k === 2 && a % 4 < 2) col = E.dk;
       if (w === 1 && a % 3 === 0) col = E.c;
       plot(a, c, col);
     }
-    if (v === 2 && W >= 3 && a % 5 === 2 && a < L - 3) { plot(a, off + Math.ceil(w / 2) + 1, E.c); }
+    if (v === 2 && W >= 3 && a % 5 === 2 && a < L - 3 && !look) { plot(a, off + Math.ceil(w / 2) + 1, E.c); }
+    if (look === 'star' && a % 4 === 1 && a < L - 1) { plot(a, off + 2, E.hi); plot(a, off - 2, E.hi); plot(a + 1, off + 3, E.c); }
+    if (look === 'key' && a > 2 && a < L - 2 && a % 3 === 1) { plot(a, off + Math.ceil(w / 2) + 1, E.c); plot(a, off + Math.ceil(w / 2) + 2, E.dk); }
   }
 }
 const swordCache = {};
@@ -659,20 +762,20 @@ function swordIconURL(i, legendary) {
 }
 
 /* ===== 검사 ===== */
-const HOOD = [
-  '......HHH', '....HHIII', '...HIIIHH', '..HIIHHHH', '..HIHHkkk', '.HIHHkkkk', '.HHHkkkkk', '.HHHkkwkk',
-  '.hHHkkwkk', '.hHHhkkkk', '..hHHhhkk', '..hHIHHhh', '.hHHIHHHH', '.hHHHHHhH', 'hHHIHHHhH', 'hhHHhHHhh', '.hhhhhhhh'
+const KNIGHT = [
+  '.......eE', '......eEE', '.....dddd', '....dsSSS', '....dsSSS', '...dssSSS', '...dsskkk', '...dsskSk', '...ddsSSS',
+  '..ddSSSSs', '.dSSSddss', 'dSSSSSdSa', 'dsSSSdsaa', 'dssdcsSaY', 'SdsdccsaY', '.ddcccdbb', '...ccc.bb'
 ];
 const heroCache = {};
 function heroSprite(el) {
   if (heroCache[el]) return heroCache[el];
   const [h, H_, I] = ELEM[el].hood;
-  const body = fromRows(HOOD, true, { H: H_, I, h, w: ELEM[el].hi });
+  const body = fromRows(KNIGHT, true, { a: I, b: H_, c: h, e: ELEM[el].scarf, E: H_, Y: ELEM[el].hi });
   const W = body.width + 4, HH = body.height + 5;
   const frame = (l, r, bob, lean = 0, sq = 0) => {
     const c = canvas(W, HH), g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
-    const leg = (x, lift) => { g.fillStyle = '#2a1e1c'; g.fillRect(x, HH - 6, 3, 5 - lift); g.fillStyle = '#6e4226'; g.fillRect(x, HH - 2 - lift, 4, 2); };
+    const leg = (x, lift) => { g.fillStyle = '#8c98ad'; g.fillRect(x, HH - 6, 3, 5 - lift); g.fillStyle = '#535c72'; g.fillRect(x + 2, HH - 6, 1, 5 - lift); g.fillStyle = '#2a2430'; g.fillRect(x, HH - 2 - lift, 4, 2); };
     leg(W / 2 - 5, l); leg(W / 2 + 1, r);
     for (let y = 0; y < body.height - sq; y++) {
       const sy = Math.floor(y * body.height / (body.height - sq)), shift = Math.round(lean * (1 - y / body.height));
@@ -839,6 +942,225 @@ function buildBosses() {
   SPR.dknight = graveKnight();
   SPR.eye = stormEye();
   SPR.dragon = emberDragon();
+}
+/* ===== 세계: 로드맵 그림을 그대로 옮긴 지도 ===== */
+const WW = REG_W * REG_CS, WH = REG_H * REG_CS;
+const RID = { void: 0, village: 1, bridge: 2, field: 3, plains: 4, forest: 5, mtv: 6, shrine: 7, ruin: 8, realm: 9, ice: 10, temple: 11, hall: 12, maze: 13, deep: 14 };
+const REGG = new Uint8Array(REG_W * REG_H);
+for (let i = 0; i < REGG.length; i++) REGG[i] = parseInt(REG_ROWS[i], 16);
+const ZONES = [
+  { n: '심연', lv: '', amb: [60, 70, 110], base: ['#0a0c16', '#0d101c', '#080a12'], fleck: ['#1a2036', '#05060c'] },
+  { n: '불씨 마을', lv: '안전 지대', safe: 1, amb: [255, 236, 206], base: ['#5f8238', '#6a8e3e', '#557632'], fleck: ['#88aa4a', '#44602a'], road: '#a08858' },
+  { n: '끊어진 다리', lv: '안전 지대', safe: 1, amb: [255, 236, 206], base: ['#8a6a44', '#94724a', '#7e6040'], fleck: ['#5c4430', '#a4825a'], road: '#8a6a44' },
+  { n: '메마른 벌판', lv: '레벨 1 이상', amb: [255, 238, 200], base: ['#c7af72', '#d0b878', '#bba468'], fleck: ['#e6d498', '#9a8450'], road: '#a88c58' },
+  { n: '바람 들판', lv: '레벨 5 이상', amb: [255, 244, 216], base: ['#839a46', '#8da14c', '#78903f'], fleck: ['#a8bf5c', '#56682c'], road: '#a89058' },
+  { n: '검은 솔숲', lv: '레벨 8 이상', amb: [190, 214, 192], base: ['#3d5c2b', '#446530', '#355026'], fleck: ['#5e8a3c', '#2a4020'], road: '#7a6440' },
+  { n: '바위산 마을', lv: '안전 지대', safe: 1, amb: [255, 232, 200], base: ['#a9ae5c', '#b3b862', '#9ea553'], fleck: ['#c9cf7c', '#7a8040'], road: '#a08858' },
+  { n: '재의 신사', lv: '레벨 11 이상', amb: [238, 208, 236], base: ['#a07ea6', '#aa88b0', '#96749c'], fleck: ['#c8a4cc', '#705478'], road: '#8a7a80' },
+  { n: '무너진 유적', lv: '레벨 14 이상', amb: [168, 190, 216], base: ['#5e6f7e', '#677a8a', '#546472'], fleck: ['#7e93a6', '#3c4a58'], road: '#4a5866' },
+  { n: '푸른 이계', lv: '레벨 17 이상 · 숨겨진 땅', amb: [150, 196, 236], base: ['#5a8aa6', '#6496b4', '#4f7e9a'], fleck: ['#8cc4dc', '#3a6480'], road: '#4c7690' },
+  { n: '얼음 벌판', lv: '레벨 19 이상', amb: [214, 232, 255], base: ['#cfe6ee', '#dcf0f6', '#c2dde8'], fleck: ['#ffffff', '#9cc0d2'], road: '#b4d0dc' },
+  { n: '서리 신전', lv: '레벨 23 이상', amb: [150, 172, 214], base: ['#6a84a2', '#748eac', '#607a98'], fleck: ['#92b0cc', '#46607e'], road: '#56708e' },
+  { n: '잊힌 던전', lv: '레벨 12 이상', amb: [124, 144, 116], base: ['#4c5c3c', '#546444', '#425236'], fleck: ['#6a7c54', '#2c382a'], road: '#3c4a30' },
+  { n: '생성 미로', lv: '레벨 15 이상 · 보물이 잠든 곳', amb: [92, 114, 104], base: ['#2f3c2b', '#354431', '#2a3527'], fleck: ['#46583c', '#1c261c'], road: '#2a3527' },
+  { n: '봉인된 방', lv: '레벨 20 이상', amb: [96, 84, 124], base: ['#2a2638', '#302c42', '#242032'], fleck: ['#5a4a84', '#141020'], road: '#2a2638' }
+];
+/* 지도 읽기. 경계를 살짝 흔들어 자연스럽게 만든다. */
+function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+function noise2(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  return lerp(lerp(hash(ix, iy), hash(ix + 1, iy), u), lerp(hash(ix, iy + 1), hash(ix + 1, iy + 1), u), v);
+}
+const regRaw = (cx, cy) => cx < 0 || cy < 0 || cx >= REG_W || cy >= REG_H ? 0 : REGG[cy * REG_W + cx];
+function regAt(x, y) {
+  const wx = x + (noise2(x / 19, y / 19) - .5) * 8, wy = y + (noise2(y / 17 + 50, x / 17) - .5) * 8;
+  return regRaw(Math.floor(wx / REG_CS), Math.floor(wy / REG_CS));
+}
+const walk = (x, y) => regAt(x, y) !== 0;
+const zoneAt = (x, y) => regAt(x, y);
+const safeAt = (x, y) => { const z = ZONES[regAt(x, y)]; return !!(z && z.safe); };
+const landAround = (x, y, d) => walk(x, y) && walk(x - d, y) && walk(x + d, y) && walk(x, y - d) && walk(x, y + d);
+/* 길 */
+const PATHS = [
+  [[285, 262], [400, 292], [470, 318], [560, 404], [650, 500], [700, 590], [690, 690], [620, 790], [520, 860], [430, 920]],
+  [[430, 920], [330, 1000], [360, 1090], [350, 1180], [330, 1260], [322, 1340]],
+  [[520, 860], [600, 960], [660, 1040], [650, 1150]],
+  [[600, 830], [690, 880], [730, 930], [690, 975]],
+  [[322, 1340], [350, 1420], [420, 1480], [560, 1480], [700, 1450], [790, 1440]],
+  [[950, 1000], [1020, 985], [1100, 965], [1190, 1010]],
+  [[850, 92], [980, 95], [1100, 95], [1200, 92]],
+  [[690, 690], [760, 600], [780, 515]]
+];
+function nearPath(x, y, d) {
+  for (const P of PATHS) for (let i = 1; i < P.length; i++) {
+    const [ax, ay] = P[i - 1], [bx, by] = P[i], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
+    const t = clamp(((x - ax) * dx + (y - ay) * dy) / L, 0, 1);
+    if (Math.hypot(x - ax - dx * t, y - ay - dy * t) < d) return true;
+  }
+  return false;
+}
+let ground;
+function buildGround() {
+  ground = canvas(WW, WH);
+  const g = ground.getContext('2d');
+  const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const land = (x, y) => regAt(x, y) !== 0;
+  for (let y = 0; y < WH; y += 4) for (let x = 0; x < WW; x += 4) {
+    const id = regAt(x + 2, y + 2), z = ZONES[id];
+    const n = noise2(x / 34, y / 34) + (hash(y, x) - .5) * .22;
+    R(x, y, 4, 4, z.base[n > .62 ? 1 : n < .38 ? 2 : 0]);
+  }
+  /* 심연의 별과 안개, 벼랑 */
+  for (let i = 0; i < 2600; i++) { const x = ri(0, WW - 1), y = ri(0, WH - 1); if (!land(x, y)) R(x, y, 1, 1, pick(['#2a3458', '#3a4a7a', '#1c2440', '#4a5a90'])); }
+  for (let i = 0; i < 160; i++) { const x = ri(0, WW - 40), y = ri(0, WH - 10); if (!land(x, y) && !land(x + 30, y)) R(x, y, ri(14, 40), 2, '#141a2c'); }
+  for (let y = 0; y < WH; y += 2) for (let x = 0; x < WW; x += 2) {
+    if (land(x, y)) continue;
+    let depth = 0;
+    for (let k = 1; k <= 7; k++) if (land(x, y - k * 2)) { depth = k; break; }
+    if (depth) {
+      const cols = ['#7a6858', '#5e4e44', '#46383a', '#30262c', '#221c24', '#1a1620', '#12101a'];
+      R(x, y, 2, 2, (hash(x >> 1, (y >> 1) - depth) > .82 ? '#8a7a68' : cols[depth - 1]));
+    }
+  }
+  for (let y = 2; y < WH; y += 2) for (let x = 0; x < WW; x += 2) {
+    if (land(x, y) && !land(x, y - 3)) R(x, y, 2, 2, '#ffffff14');
+    if (land(x, y) && !land(x, y + 3)) R(x, y + 1, 2, 2, '#00000038');
+  }
+  /* 지역마다 다른 흩뿌림 */
+  for (let i = 0; i < 52000; i++) {
+    const x = ri(0, WW - 4), y = ri(0, WH - 4), id = regAt(x, y);
+    if (!id) continue;
+    const z = ZONES[id], c = z.fleck[ri(0, 1)];
+    if (id === 3) { R(x, y, ri(1, 3), 1, c); if (i % 9 === 0) R(x, y + 1, 1, 1, '#8a7444'); }
+    else if (id === 4 || id === 1 || id === 6) { R(x, y, 1, ri(2, 3), c); R(x + 2, y + 1, 1, 2, c); }
+    else if (id === 5) { R(x, y, 1, ri(2, 4), c); R(x + 2, y + 1, 1, 2, c); }
+    else if (id === 7) { R(x, y, ri(1, 2), 1, c); }
+    else if (id === 8 || id === 11 || id === 12) { R(x, y, ri(2, 4), 1, c); if (i % 3 === 0) R(x + ri(0, 3), y + 1, 1, ri(1, 3), '#0002'); }
+    else if (id === 9) { R(x, y, ri(1, 4), 1, c); }
+    else if (id === 10) { R(x, y, ri(1, 3), 1, c); }
+    else if (id >= 13) { R(x, y, ri(1, 3), 1, c); }
+    else R(x, y, ri(1, 3), 1, c);
+    if (i % 44 === 0) {
+      if (id === 4 || id === 1 || id === 6) { const f = pick(['#f4e070', '#f0f0f8', '#f08a9a']); R(x, y - 1, 1, 3, f); R(x - 1, y, 3, 1, f); R(x, y, 1, 1, '#e8a020'); }
+      else if (id === 5) { R(x, y, 2, 1, '#8a3a20'); R(x, y - 1, 1, 1, '#d8a060'); }
+      else if (id === 7) { const f = pick(['#ffd0e8', '#ffffff', '#f090c0']); R(x, y, 2, 1, f); R(x + 1, y + 1, 1, 1, f); }
+      else if (id === 3) { R(x, y, 5, 1, '#9a8450'); R(x + 1, y - 1, 1, 1, '#9a8450'); }
+      else if (id === 9) { R(x, y, 1, 1, '#ffffff'); R(x + 2, y + 1, 1, 1, '#bfefff'); }
+      else if (id === 10) { R(x, y, 1, 1, '#ffffff'); R(x - 1, y, 3, 1, '#ffffff66'); R(x, y - 1, 1, 3, '#ffffff66'); }
+      else if (id === 8) { R(x, y, 6, 1, '#3c4a58'); R(x + 3, y + 1, 1, 3, '#3c4a58'); }
+    }
+  }
+  /* 길 */
+  for (const P of PATHS) for (let i = 1; i < P.length; i++) {
+    const [ax, ay] = P[i - 1], [bx, by] = P[i], n = Math.ceil(Math.hypot(bx - ax, by - ay) / 2);
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, x = lerp(ax, bx, t) + Math.sin(k * .3 + i) * 5, y = lerp(ay, by, t), id = regAt(x, y);
+      if (id === 0 || id === 2 || id >= 13 && id !== 12) continue;
+      const z = ZONES[id], w = 9 + noise2(k / 7, i) * 5;
+      R(x - w, y - 1, w * 2, 3, z.road || '#a08858');
+      for (let m = 0; m < 3; m++) R(x + rand(-w - 3, w + 3), y + ri(-2, 2), ri(1, 3), 1, hash(m, k + i) > .5 ? z.road || '#a08858' : z.fleck[1]);
+    }
+  }
+  /* 다리 판자 */
+  for (let y = 0; y < WH; y += 3) for (let x = 0; x < WW; x += 3) {
+    if (regAt(x, y) !== 2) continue;
+    const d = ((x + y) >> 2) % 5;
+    R(x, y, 3, 3, d === 0 ? '#5c4430' : d % 2 ? '#94724a' : '#8a6a44');
+    if (d === 0) R(x, y, 3, 1, '#ffffff10');
+  }
+  for (let y = 0; y < WH; y += 6) for (let x = 0; x < WW; x += 6) {
+    if (regAt(x, y) === 2 && (regAt(x - 8, y) !== 2 || regAt(x + 8, y) !== 2 || regAt(x, y - 8) !== 2 || regAt(x, y + 8) !== 2)) { R(x, y, 3, 4, '#3a2a1c'); R(x, y, 3, 1, '#a88a60'); }
+  }
+  /* 마을 광장과 포탈 마당 */
+  for (let y = 0; y < 380; y += 7) for (let x = 20; x < 520; x += 11) {
+    const xx = x + ((y / 7) % 2) * 5, inPlaza = ((xx - 285) / 92) ** 2 + ((y - 236) / 58) ** 2 < 1 + hash(xx, y) * .1;
+    const inCross = (xx > 150 && xx < 218 && y < 200) || (xx > 22 && xx < 368 && y > 50 && y < 130);
+    if (!(inPlaza || inCross) || regAt(xx, y) !== 1) continue;
+    R(xx, y, 10, 6, inCross ? ['#8c949c', '#7e868e', '#98a0a8'][ri(0, 2)] : ['#9a9084', '#8c8278', '#a69c8e'][ri(0, 2)]);
+    R(xx, y + 5, 10, 1, '#5a626a'); R(xx, y, 10, 1, '#b8c0c8');
+  }
+  /* 지역별 바닥 무늬 */
+  for (let y = 0; y < WH; y += 8) for (let x = 0; x < WW; x += 8) {
+    const id = regAt(x + 4, y + 4);
+    if (id === 12) { const o = ((y >> 3) % 2) * 8; R(x + o % 16, y, 15, 1, '#0004'); R(x + (x % 16), y, 1, 8, '#0003'); }
+    else if (id === 13 && hash(x, y) > .55) { R(x + ri(0, 4), y + ri(0, 4), ri(2, 5), 1, '#0005'); if (hash(y, x) > .8) R(x + 2, y + 2, 3, 2, '#3e5a30'); }
+    else if (id === 14) { const a = Math.sin(x / 13) * Math.cos(y / 11); if (a > .4) R(x, y, 3, 3, '#7a5ac0aa'); else if (a < -.7) R(x + 1, y + 1, 2, 2, '#b090ff66'); }
+    else if (id === 8 && hash(x, y) > .8) { R(x, y, 8, 1, '#2e3a46'); R(x + 4, y, 1, 8, '#2e3a46'); }
+  }
+  /* 푸른 이계의 물결 */
+  for (let i = 0; i < 1400; i++) { const x = ri(0, WW - 20), y = ri(0, WH - 2); if (regAt(x, y) === 9) { R(x, y, ri(6, 16), 1, '#8cc4dc55'); R(x + 3, y + 1, ri(3, 8), 1, '#ffffff33'); } }
+  /* 보스 터 */
+  for (const [x, y, c] of BOSS_RINGS) {
+    for (let a = 0; a < TAU; a += .035) for (const rr of [74, 58]) { const px = x + Math.cos(a) * rr * 1.2, py = y + Math.sin(a) * rr * .8; if (walk(px, py)) R(px, py, 2, 2, c); }
+    for (let i = 0; i < 10; i++) { const a = i * TAU / 10, px = x + Math.cos(a) * 80 - 2, py = y + Math.sin(a) * 53 - 2; if (walk(px, py)) R(px, py, 5, 5, c); }
+  }
+}
+
+/* ===== 새 물건 ===== */
+function buildWorldProps() {
+  const px = (p, s, x0, y0, cols) => s.forEach((row, j) => [...row].forEach((ch, i) => { if (cols[ch]) p.r(x0 + i, y0 + j, 1, 1, cols[ch]); }));
+  PROP.cactus = [0, 1].map(k => prop(16, 26, p => {
+    p.r(6, 4, 4, 21, '#3f8a44'); p.r(6, 4, 1, 21, '#6cb860'); p.r(9, 6, 1, 19, '#2a6032');
+    if (k === 0) { p.r(1, 10, 5, 3, '#3f8a44'); p.r(1, 6, 3, 5, '#3f8a44'); p.r(1, 6, 1, 5, '#6cb860'); p.r(10, 13, 5, 3, '#3f8a44'); p.r(12, 8, 3, 6, '#3f8a44'); p.r(12, 8, 1, 6, '#6cb860'); }
+    else { p.r(10, 9, 5, 3, '#3f8a44'); p.r(12, 5, 3, 5, '#3f8a44'); p.r(12, 5, 1, 5, '#6cb860'); }
+    for (let i = 0; i < 9; i++) p.r(ri(5, 10), ri(5, 22), 1, 1, '#f4e8a0');
+  }));
+  PROP.sakura = [0, 1].map(() => prop(30, 38, p => {
+    p.r(13, 22, 4, 15, '#4a2c30'); p.r(15, 22, 2, 15, '#2e1a20'); p.r(11, 35, 8, 2, '#2e1a20');
+    for (const [x, y, r] of [[15, 12, 11], [8, 17, 7], [22, 17, 7], [15, 20, 8]]) p.d(x, y, r, '#c8688c');
+    for (const [x, y, r] of [[13, 10, 8], [8, 15, 4], [21, 14, 4]]) p.d(x, y, r, '#eb8fb0');
+    for (const [x, y, r] of [[11, 7, 3], [7, 14, 2], [18, 11, 2]]) p.d(x, y, r, '#ffd0e0');
+    for (let i = 0; i < 30; i++) p.r(ri(4, 26), ri(4, 24), 1, 1, i % 3 ? '#eb8fb0' : '#ffffff');
+  }));
+  PROP.snowpine = [0, 1].map(() => prop(22, 38, p => {
+    p.r(9, 30, 4, 7, '#3a2c28');
+    for (let t = 0; t < 4; t++) { const top = 2 + t * 7; for (let i = 0; i < 11; i++) { const hw = Math.floor(i * (.55 + t * .14)) + 1; p.r(11 - hw, top + i, hw * 2, 1, '#2c5a5a'); p.r(11 - hw, top + i, hw, 1, '#3f8080'); if (i < 5) p.r(11 - hw, top + i, Math.max(1, hw - (i > 2 ? 1 : 0)), 1, '#e8f6fa'); } }
+  }));
+  PROP.icerock = [0, 1].map(() => prop(20, 16, p => { p.d(9, 10, 6, '#9cc4d8'); p.d(13, 11, 4, '#9cc4d8'); p.d(8, 8, 4, '#d8f0f8'); p.r(7, 5, 4, 1, '#ffffff'); p.r(12, 7, 2, 1, '#ffffff'); }));
+  PROP.lantern = prop(10, 24, p => { p.r(4, 8, 2, 15, '#6a6460'); p.r(1, 2, 8, 6, '#8a8480'); p.r(2, 3, 6, 4, '#ffcf70'); p.r(0, 1, 10, 2, '#a8a29c'); p.r(2, 21, 6, 2, '#5a5450'); });
+  PROP.torii = prop(56, 44, p => {
+    p.r(6, 12, 6, 31, '#a8302c'); p.r(44, 12, 6, 31, '#a8302c'); p.r(6, 12, 2, 31, '#d8504a'); p.r(44, 12, 2, 31, '#d8504a');
+    p.r(0, 4, 56, 5, '#a8302c'); p.r(0, 4, 56, 2, '#d8504a'); p.r(2, 2, 52, 2, '#30242a'); p.r(8, 16, 40, 3, '#a8302c');
+    p.r(24, 9, 8, 7, '#30242a'); p.r(4, 41, 10, 2, '#5a5450'); p.r(42, 41, 10, 2, '#5a5450');
+  });
+  PROP.shrine = prop(64, 56, p => {
+    for (let i = 0; i < 16; i++) { const hw = 8 + i * 2; p.r(32 - Math.min(hw, 31), 2 + i, Math.min(hw, 31) * 2, 1, i % 4 === 3 ? '#4a2a2c' : '#8a4a46'); }
+    p.r(2, 18, 60, 3, '#30242a'); p.r(8, 21, 48, 26, '#c8b8a0'); p.r(8, 21, 48, 2, '#a89880');
+    for (const x of [8, 28, 54]) p.r(x, 21, 3, 26, '#a8302c');
+    p.r(22, 30, 20, 17, '#30242a'); p.r(24, 32, 16, 15, '#5a3a3c'); p.r(31, 32, 2, 15, '#30242a');
+    p.r(4, 47, 56, 4, '#8a8480'); p.r(0, 51, 64, 4, '#6a6460');
+  });
+  PROP.ruinpillar = [0, 1, 2].map(k => prop(14, 34 - k * 6, p => {
+    const h = 34 - k * 6; p.r(2, 3 + k * 6, 10, h - 5 - k * 6, '#8a9aa8'); p.r(2, 3 + k * 6, 3, h - 5 - k * 6, '#b0c0cc'); p.r(9, 3 + k * 6, 3, h - 5 - k * 6, '#5e6e7c');
+    p.r(0, h - 3, 14, 3, '#6a7a88'); p.r(1, 1 + k * 6, 12, 3, '#a0b0bc');
+    for (let i = 0; i < 6; i++) p.r(ri(2, 11), ri(4 + k * 6, h - 5), 2, 1, '#4a5866');
+    if (k === 2) { p.r(0, 0, 4, 4, '#0000'); }
+  }));
+  PROP.arch = prop(48, 44, p => {
+    p.r(2, 6, 9, 37, '#8a9aa8'); p.r(37, 6, 9, 37, '#8a9aa8'); p.r(2, 6, 3, 37, '#b0c0cc'); p.r(37, 6, 3, 37, '#b0c0cc'); p.r(8, 6, 3, 37, '#5e6e7c'); p.r(43, 6, 3, 37, '#5e6e7c');
+    p.r(0, 2, 48, 6, '#a0b0bc'); p.r(0, 2, 48, 2, '#ccd8e0'); p.r(0, 6, 48, 2, '#5e6e7c'); p.r(0, 41, 12, 3, '#6a7a88'); p.r(36, 41, 12, 3, '#6a7a88');
+    for (let i = 0; i < 8; i++) p.r(ri(3, 42), ri(9, 38), 2, 1, '#4a5866');
+  });
+  PROP.icecrystal = [['#bff0ff', '#4aa8d8'], ['#e0d0ff', '#8a64d0']].map(([a, b]) => prop(16, 24, p => { for (let i = 0; i < 20; i++) { const w = i < 6 ? i + 1 : i > 15 ? 20 - i + 2 : 7; p.r(8 - Math.floor(w / 2), 2 + i, w, 1, b); p.r(8 - Math.floor(w / 2), 2 + i, Math.ceil(w / 2), 1, a); } p.r(1, 17, 3, 5, b); p.r(12, 16, 3, 6, b); }));
+  PROP.bridgepost = prop(8, 16, p => { p.r(2, 3, 4, 12, '#5c4430'); p.r(2, 3, 1, 12, '#8a6a44'); p.r(1, 1, 6, 3, '#a88a60'); });
+  PROP.mushroom = [['#c42f38', '#ffe8d0'], ['#7a58c8', '#e8d8ff']].map(([a, b]) => prop(16, 16, p => { p.r(7, 8, 3, 7, '#e8dcc0'); p.d(8, 7, 6, a); p.r(2, 9, 12, 2, '#0004'); for (const [x, y] of [[5, 5], [9, 4], [11, 7]]) p.r(x, y, 2, 2, b); }));
+  PROP.stone = prop(16, 24, p => { p.r(3, 3, 10, 20, '#7a8490'); p.r(3, 3, 3, 20, '#a0aab4'); p.r(10, 3, 3, 20, '#566068'); p.r(2, 1, 12, 3, '#8a94a0'); p.r(6, 8, 4, 1, '#ffe27a'); p.r(7, 7, 2, 3, '#ffe27a'); p.r(6, 13, 4, 1, '#ffe27a'); });
+  /* 보물 상자: 나무 / 철 / 황금 / 저주 */
+  const CH = [['#7a4a26', '#a8703c', '#d8a050', '#3a2210'], ['#4a5666', '#7c8a9c', '#b8c4d4', '#20262e'], ['#a8781c', '#e0b030', '#ffe070', '#5a3a08'], ['#5a1830', '#a02c54', '#ff6a9a', '#2a0814']];
+  PROP.chest = CH.map(([a, b, c, d]) => [0, 1].map(open => prop(22, 20, p => {
+    p.r(2, open ? 9 : 5, 18, 12, d); p.r(3, open ? 10 : 6, 16, 10, a); p.r(3, open ? 10 : 6, 16, 2, b);
+    p.r(2, 13, 18, 2, d); p.r(9, 11, 4, 5, c); p.r(10, 13, 2, 2, d);
+    if (open) { p.r(2, 1, 18, 7, d); p.r(3, 2, 16, 5, a); p.r(3, 2, 16, 2, b); p.r(4, 8, 14, 3, '#1a0e08'); for (let i = 0; i < 5; i++) p.r(5 + i * 3, 9, 2, 2, c); }
+    else { p.r(2, 5, 18, 2, c); p.r(2, 14, 1, 4, c); p.r(19, 14, 1, 4, c); }
+  })));
+  PROP.gate = prop(44, 52, p => {
+    p.r(2, 12, 8, 39, '#7a8696'); p.r(34, 12, 8, 39, '#7a8696'); p.r(2, 12, 3, 39, '#a8b4c4'); p.r(34, 12, 3, 39, '#a8b4c4'); p.r(8, 12, 2, 39, '#4e5866'); p.r(40, 12, 2, 39, '#4e5866');
+    for (let i = 0; i < 14; i++) { const hw = Math.round(Math.sqrt(Math.max(0, 20 * 20 - (i - 2) * (i - 2) * 1.6))); }
+    p.r(0, 6, 44, 7, '#8e9aaa'); p.r(0, 6, 44, 2, '#c4d0dc'); p.r(0, 11, 44, 2, '#4e5866'); p.r(4, 2, 36, 5, '#7a8696'); p.r(4, 2, 36, 2, '#a8b4c4'); p.r(18, 0, 8, 4, '#ffd86a');
+    p.r(0, 48, 12, 4, '#5e6876'); p.r(32, 48, 12, 4, '#5e6876');
+    for (let i = 0; i < 10; i++) p.r(ri(3, 40), ri(14, 46), 2, 1, '#3a4452');
+  });
 }
 /* ===== 효과음 (전부 즉석 합성) ===== */
 let AC = null, master = null, noiseBuf = null, muted = false;
@@ -1083,48 +1405,97 @@ const MON = {
   hound: { n: '용암 사냥개', lv: 15, hp: 950, atk: 96, spd: 58, range: 11, cd: 1.2, xp: 165, gold: 50, r: 7, blood: '#ff6a20', lunge: 1 },
   golem: { n: '현무암 골렘', lv: 17, hp: 2600, atk: 140, spd: 21, range: 18, cd: 2.6, xp: 340, gold: 98, r: 10, blood: '#ffa53c', slam: 1 },
   drake: { n: '용인 전사', lv: 21, hp: 2500, atk: 170, spd: 40, range: 13, cd: 1.3, xp: 420, gold: 115, r: 7, blood: '#c42f38' },
-  golemE: { n: '대지의 거인', boss: 1, lv: 4, hp: 4200, atk: 28, spd: 20, range: 20, cd: 1.9, xp: 300, gold: 160, r: 22, blood: '#a86a40', el: 'earth' },
-  beast: { n: '부패한 숲의 짐승', boss: 1, lv: 7, hp: 10000, atk: 48, spd: 24, range: 24, cd: 1.6, xp: 650, gold: 320, r: 30, blood: '#b9e86c', el: 'venom', side: 1 },
-  sandE: { n: '모래 망령', boss: 1, lv: 10, hp: 28000, atk: 80, spd: 30, range: 20, cd: 1.6, xp: 1300, gold: 600, r: 22, blood: '#f4dcb0', el: 'wind' },
+  golemE: { n: '대지의 거인', boss: 1, lv: 7, hp: 10000, atk: 48, spd: 22, range: 24, cd: 1.6, xp: 650, gold: 320, r: 22, blood: '#a86a40', el: 'earth' },
+  beast: { n: '부패한 숲의 짐승', boss: 1, lv: 10, hp: 28000, atk: 80, spd: 26, range: 26, cd: 1.6, xp: 1300, gold: 600, r: 30, blood: '#b9e86c', el: 'venom', side: 1 },
+  sandE: { n: '모래 망령', boss: 1, lv: 4, hp: 4200, atk: 28, spd: 24, range: 20, cd: 1.9, xp: 300, gold: 160, r: 22, blood: '#f4dcb0', el: 'wind' },
   dknight: { n: '무덤 기사', boss: 1, lv: 12, hp: 55000, atk: 110, spd: 34, range: 24, cd: 1.4, xp: 2300, gold: 900, r: 20, blood: '#74d8ee', el: 'shadow' },
-  frostE: { n: '서리 군주', boss: 1, lv: 14, hp: 70000, atk: 125, spd: 24, range: 22, cd: 1.7, xp: 3200, gold: 1200, r: 22, blood: '#66c0f4', el: 'ice' },
-  eye: { n: '폭풍의 눈', boss: 1, lv: 17, hp: 105000, atk: 165, spd: 34, range: 26, cd: 1.6, xp: 5200, gold: 1900, r: 22, blood: '#c8c0ff', el: 'volt' },
-  flameE: { n: '화염 군주', boss: 1, lv: 19, hp: 135000, atk: 200, spd: 25, range: 22, cd: 1.8, xp: 7200, gold: 2500, r: 22, blood: '#ff7a20', el: 'fire' },
+  frostE: { n: '서리 군주', boss: 1, lv: 18, hp: 120000, atk: 180, spd: 24, range: 22, cd: 1.7, xp: 6000, gold: 2200, r: 22, blood: '#66c0f4', el: 'ice' },
+  eye: { n: '폭풍의 눈', boss: 1, lv: 15, hp: 90000, atk: 150, spd: 34, range: 26, cd: 1.6, xp: 4000, gold: 1500, r: 22, blood: '#c8c0ff', el: 'volt' },
+  flameE: { n: '화염 군주', boss: 1, lv: 21, hp: 150000, atk: 215, spd: 25, range: 22, cd: 1.8, xp: 8000, gold: 3000, r: 22, blood: '#ff7a20', el: 'fire' },
   dragon: { n: '불씨를 삼킨 용', boss: 1, lv: 24, hp: 340000, atk: 330, spd: 30, range: 36, cd: 1.8, xp: 20000, gold: 8000, r: 34, blood: '#c42f38', el: 'light' }
 };
-const CAMPS = [
-  [250, 1990, 'slime', 4], [700, 1950, 'slime', 4], [330, 1850, 'slime', 4], [170, 1760, 'shroom', 4], [740, 1800, 'shroom', 4], [380, 1660, 'wolf', 3], [640, 1540, 'wolf', 3], [160, 1570, 'wolf', 3],
-  [280, 1390, 'skel', 4], [700, 1380, 'skel', 4], [520, 1260, 'bat', 4], [820, 1240, 'ghost', 3], [170, 1240, 'ghost', 3], [640, 1100, 'skel', 4], [390, 1070, 'bat', 4], [840, 1040, 'ghost', 3],
-  [280, 900, 'imp', 3], [700, 870, 'hound', 3], [850, 760, 'imp', 4], [200, 760, 'hound', 3], [470, 720, 'golem', 2], [640, 590, 'golem', 2], [260, 560, 'imp', 4],
-  [220, 340, 'drake', 3], [760, 340, 'drake', 3], [380, 270, 'drake', 2]
+/* ===== 지도에 놓인 것들 ===== */
+const BOSSES = [['sandE', 690, 640], ['golemE', 300, 860], ['beast', 360, 1090], ['dknight', 690, 1150], ['eye', 722, 878], ['frostE', 1150, 985], ['flameE', 1160, 92], ['dragon', 800, 1388]];
+const BOSS_RINGS = [[690, 640, '#4a3a1c'], [300, 860, '#2a3418'], [360, 1090, '#1c2a14'], [690, 1150, '#2c1c30'], [722, 878, '#20242c'], [1150, 985, '#1c3446'], [1160, 92, '#201010'], [800, 1388, '#1c2a44']];
+const CAMP_PLAN = [
+  [3, 'slime', 3, 4], [3, 'shroom', 3, 3], [4, 'slime', 2, 3], [4, 'wolf', 5, 3], [4, 'shroom', 2, 3],
+  [5, 'wolf', 2, 3], [5, 'skel', 3, 4], [5, 'bat', 2, 3],
+  [7, 'ghost', 3, 3], [7, 'skel', 2, 4], [7, 'bat', 1, 3],
+  [8, 'imp', 2, 3], [8, 'hound', 2, 3], [9, 'golem', 2, 2], [9, 'drake', 3, 2], [9, 'hound', 2, 3],
+  [10, 'drake', 3, 3], [10, 'hound', 3, 3], [10, 'ghost', 2, 3], [11, 'drake', 2, 2], [12, 'skel', 2, 4], [12, 'bat', 2, 3]
 ];
-const BOSSES = [['golemE', 170, 1800], ['beast', 790, 1585], ['sandE', 180, 1350], ['dknight', 190, 1060], ['frostE', 790, 1310], ['eye', 170, 650], ['flameE', 790, 540], ['dragon', 480, 170]];
+/* 같은 모양이 나오도록 씨앗을 고정해 무리를 흩는다 */
+const CAMPS = (() => {
+  const R = seeded(404), out = [];
+  const okSpot = (x, y, id) => regAt(x, y) === id && landAround(x, y, 28) && !safeAt(x, y)
+    && !BOSSES.some(b => dist(x, y, b[1], b[2]) < 120) && !out.some(c => dist(x, y, c[0], c[1]) < 96) && !nearPath(x, y, 12);
+  for (const [id, type, n, cnt] of CAMP_PLAN) {
+    let placed = 0;
+    for (let k = 0; k < 4000 && placed < n; k++) {
+      const x = R() * WW, y = R() * WH;
+      if (okSpot(x, y, id)) { out.push([Math.round(x), Math.round(y), type, cnt]); placed++; }
+    }
+  }
+  for (const c of MAZE_CAMPS) out.push(c);
+  return out;
+})();
 const NPCS = [
-  { id: 'elder', n: '촌장', spr: 'elder', x: 480, y: 2178 },
-  { id: 'shop', n: '상인', spr: 'merchant', x: 392, y: 2232 },
-  { id: 'forge', n: '대장장이', spr: 'smith', x: 572, y: 2234 }
+  { id: 'elder', n: '노기사 촌장', spr: 'elder', x: 285, y: 196 },
+  { id: 'shop', n: '보급 기사', spr: 'merchant', x: 222, y: 252 },
+  { id: 'forge', n: '대장장이', spr: 'smith', x: 350, y: 252 },
+  { id: 'shop', n: '산마을 보급병', spr: 'merchant', x: 296, y: 1322 },
+  { id: 'forge', n: '산마을 대장장이', spr: 'smith', x: 348, y: 1338 }
 ];
 const WAYS = [
-  { n: '불씨 마을', x: 480, y: 2325 },
-  { n: '속삭이는 숲', x: roadX(2030) + 34, y: 2030 },
-  { n: '잊힌 묘지', x: roadX(1440) + 34, y: 1440 },
-  { n: '재의 화산', x: roadX(920) + 34, y: 920 },
-  { n: '용의 둥지', x: roadX(430) + 34, y: 430 }
+  { n: '불씨 마을', x: 185, y: 104, lv: '안전 지대' },
+  { n: '메마른 벌판', x: 625, y: 600, lv: '레벨 1부터' },
+  { n: '바람 들판', x: 470, y: 890, lv: '레벨 5부터' },
+  { n: '바위산 마을', x: 322, y: 1376, lv: '안전 지대' },
+  { n: '재의 신사', x: 606, y: 1122, lv: '레벨 11부터' },
+  { n: '무너진 유적', x: 762, y: 936, lv: '레벨 14부터' },
+  { n: '얼음 벌판', x: 470, y: 1500, lv: '레벨 19부터' },
+  { n: '푸른 이계', x: 1040, y: 1040, lv: '숨겨진 땅' },
+  { n: '잊힌 던전', x: 905, y: 118, lv: '레벨 12부터' }
+];
+/* 다른 땅으로 건너가는 문 */
+const GATES = [
+  { id: 'g_dun', n: '잊힌 던전으로', x: 766, y: 520, tx: 872, ty: 108, col: '#7af0a0', hint: '레벨 12 이상을 권합니다' },
+  { id: 'g_out', n: '벌판으로 돌아가기', x: 836, y: 76, tx: 770, ty: 552, col: '#7af0a0' },
+  { id: 'g_realm', n: '푸른 이계로', x: 690, y: 975, tx: 966, ty: 1014, col: '#74d8ee', hint: '숨겨진 땅입니다. 레벨 17 이상을 권합니다' },
+  { id: 'g_back', n: '유적으로 돌아가기', x: 940, y: 992, tx: 702, ty: 930, col: '#74d8ee' }
+];
+/* 보물 상자: t는 0 나무, 1 철, 2 황금, 3 저주 받은 상자. sw가 있으면 이곳에서만 얻는 특별한 검 */
+const CHESTS = [
+  { id: 'c_field', x: 752, y: 484, t: 1 },
+  { id: 'c_plains', x: 78, y: 906, t: 1 },
+  { id: 'c_forest', x: 300, y: 1196, t: 2, sw: 27 },
+  { id: 'c_mtv', x: 306, y: 1362, t: 1 },
+  { id: 'c_shrine', x: 750, y: 1122, t: 2, sw: 28 },
+  { id: 'c_ruin', x: 796, y: 806, t: 2, sw: 29 },
+  { id: 'c_realm1', x: 1322, y: 1100, t: 3, sw: 31 },
+  { id: 'c_realm2', x: 960, y: 846, t: 2 },
+  { id: 'c_ice', x: 390, y: 1506, t: 1 },
+  { id: 'c_temple', x: 846, y: 1386, t: 3, sw: 33 },
+  { id: 'c_hall', x: 1242, y: 90, t: 2 },
+  { id: 'm0', x: 954, y: 750, t: 3, sw: 32 }, { id: 'm1', x: 882, y: 570, t: 1 }, { id: 'm2', x: 1242, y: 594, t: 2 },
+  { id: 'm3', x: 1338, y: 366, t: 1 }, { id: 'm4', x: 1110, y: 690, t: 2, sw: 30 }, { id: 'm5', x: 990, y: 618, t: 1 },
+  { id: 'm6', x: 846, y: 414, t: 1 }, { id: 'm7', x: 1218, y: 366, t: 2 }, { id: 'm8', x: 1158, y: 522, t: 1 }
 ];
 const QUESTS = [
-  { t: '첫 사냥', d: '마을 어귀에 슬라임이 몰려왔네.', kill: 'slime', n: 6, gold: 90, xp: 90, item: [2, 'weapon', 'wind'] },
-  { t: '숨 막히는 포자', d: '독버섯 때문에 숲길이 막혔어.', kill: 'shroom', n: 6, gold: 140, xp: 170 },
-  { t: '걸어 다니는 바위', d: '숲 서쪽에서 거인이 깨어났네.', kill: 'golemE', n: 1, gold: 260, xp: 330, item: [2, 'boots'] },
-  { t: '늑대 울음', d: '밤마다 늑대가 내려온다네.', kill: 'wolf', n: 7, gold: 220, xp: 300 },
-  { t: '썩어 가는 숲', d: '동쪽의 짐승이 숲을 썩게 만들고 있어.', kill: 'beast', n: 1, gold: 400, xp: 600, item: [2, 'armor'] },
-  { t: '되살아난 병사', d: '묘지의 병사들이 다시 일어섰네.', kill: 'skel', n: 12, gold: 450, xp: 900 },
-  { t: '모래 바람', d: '묘지에 모래 망령이 떠돈다네.', kill: 'sandE', n: 1, gold: 700, xp: 1400, item: [2, 'ring'] },
-  { t: '무덤 기사', d: '묘지 서쪽에 옛 기사가 깨어났네.', kill: 'dknight', n: 1, gold: 1200, xp: 2600, item: [3, 'armor'] },
-  { t: '녹지 않는 겨울', d: '동쪽 무덤을 얼려 버린 자가 있어.', kill: 'frostE', n: 1, gold: 1500, xp: 3200, item: [3, 'boots'] },
-  { t: '불타는 땅', d: '화산의 도깨비들을 몰아내게.', kill: 'imp', n: 12, gold: 1300, xp: 2800 },
-  { t: '하늘의 눈', d: '화산 서쪽에서 폭풍이 지켜보고 있네.', kill: 'eye', n: 1, gold: 2200, xp: 4800, item: [3, 'ring'] },
-  { t: '화염 군주', d: '그자가 둥지로 가는 길을 지키고 있어.', kill: 'flameE', n: 1, gold: 3000, xp: 7500, item: [3, 'weapon', 'fire'] },
-  { t: '왕국의 불씨', d: '용이 삼킨 불씨를 되찾아 오게.', kill: 'dragon', n: 1, gold: 10000, xp: 16000, item: [4, 'weapon', 'light'] }
+  { t: '첫 사냥', d: '다리 건너 벌판에 슬라임이 모여 있네. 처음에는 가볍게 몸을 풀어 보게.', kill: 'slime', n: 6, gold: 90, xp: 90, item: [2, 'weapon', 'wind'] },
+  { t: '숨 막히는 포자', d: '독버섯 때문에 벌판 길이 막혔다네.', kill: 'shroom', n: 6, gold: 140, xp: 170 },
+  { t: '모래 속의 망령', d: '벌판 한가운데서 모래 망령이 깨어났어.', kill: 'sandE', n: 1, gold: 260, xp: 330, item: [2, 'boots'] },
+  { t: '늑대 울음', d: '들판 쪽에서 밤마다 늑대가 내려온다네.', kill: 'wolf', n: 7, gold: 220, xp: 300 },
+  { t: '걸어 다니는 바위', d: '들판 서쪽에서 대지의 거인이 걸어 다니고 있어.', kill: 'golemE', n: 1, gold: 400, xp: 600, item: [2, 'armor'] },
+  { t: '되살아난 병사', d: '남쪽 솔숲에 해골 병사들이 다시 일어섰네.', kill: 'skel', n: 12, gold: 450, xp: 900 },
+  { t: '썩어 가는 숲', d: '숲 깊은 곳의 짐승이 솔숲을 썩게 만들고 있어.', kill: 'beast', n: 1, gold: 700, xp: 1400, item: [2, 'ring'] },
+  { t: '신사의 원혼', d: '재의 신사에 떠도는 원혼을 달래 주게.', kill: 'ghost', n: 10, gold: 900, xp: 1800 },
+  { t: '무덤 기사', d: '신사를 지키던 옛 기사가 어둠에 물들어 버렸네.', kill: 'dknight', n: 1, gold: 1200, xp: 2600, item: [3, 'armor'] },
+  { t: '불타는 유적', d: '무너진 유적에 불도깨비들이 들끓고 있어.', kill: 'imp', n: 12, gold: 1300, xp: 2800 },
+  { t: '하늘의 눈', d: '유적 한가운데서 폭풍의 눈이 우리를 내려다보고 있네.', kill: 'eye', n: 1, gold: 2200, xp: 4800, item: [3, 'ring'] },
+  { t: '녹지 않는 겨울', d: '유적의 푸른 고리를 지나면 이계가 있다네. 그곳의 서리 군주를 쓰러뜨리게.', kill: 'frostE', n: 1, gold: 2600, xp: 6000, item: [3, 'boots'] },
+  { t: '화염 군주', d: '벌판 끝의 문 너머, 잊힌 던전을 지키는 자가 있어.', kill: 'flameE', n: 1, gold: 3200, xp: 8000, item: [3, 'weapon', 'fire'] },
+  { t: '왕국의 불씨', d: '서리 신전의 용이 삼킨 불씨를 되찾아 오게.', kill: 'dragon', n: 1, gold: 10000, xp: 16000, item: [4, 'weapon', 'light'] }
 ];
 const RAR = [
   { n: '일반', c: '#d8cfbc', m: 1, aff: 0, price: 1 },
@@ -1153,7 +1524,7 @@ const need = lv => Math.round(40 + 36 * Math.pow(lv, 1.68));
 const MAX_LV = 30, BAG = 30;
 
 /* ===== 저장되는 상태 ===== */
-const KEY = 'cinderbrand_v1';
+const KEY = 'cinderbrand_v2';
 let S = null, ST = null;
 let uid = 0;
 function genItem(il, rar, slot, el) {
@@ -1163,7 +1534,7 @@ function genItem(il, rar, slot, el) {
   const it = { id: Date.now().toString(36) + (uid++) + ri(0, 999), slot, rar, il, plus: 0, base: {}, aff: [] };
   if (slot === 'weapon') {
     it.base.atk = Math.round((5 + il * 2.5) * R.m);
-    it.sw = pick(SWORDS.filter(w => !el || w.el === el)).i;
+    it.sw = pick(SWORDS.filter(w => !w.un && (!el || w.el === el))).i;
   }
   if (slot === 'armor') { it.base.def = Math.round((3 + il * 1.4) * R.m); it.base.hp = Math.round((14 + il * 9) * R.m); }
   if (slot === 'ring') { it.base.atk = Math.round((2 + il * .8) * R.m); it.base.crit = Math.round((2 + il * .1) * R.m); }
@@ -1216,7 +1587,7 @@ const sword = () => SWORDS[S.eq.weapon ? S.eq.weapon.sw : 0];
 const elem = () => sword().el;
 const skills = () => SKILLS[elem()];
 function newState(cls) {
-  S = { v: 2, cls, lv: 1, xp: 0, gold: 80, sp: 0, kp: 0, st: { str: 0, vit: 0, mnd: 0, luk: 0 }, sk: [1, 0, 0, 0], inv: [], eq: { weapon: null, armor: null, ring: null, boots: null }, pot: [5, 3], q: { i: 0, n: 0 }, ways: [1, 0, 0, 0, 0], bk: {}, tier: 0, stock: null, stockLv: 0, mute: muted };
+  S = { v: 3, cls, lv: 1, xp: 0, gold: 80, sp: 0, kp: 0, st: { str: 0, vit: 0, mnd: 0, luk: 0 }, sk: [1, 0, 0, 0], inv: [], eq: { weapon: null, armor: null, ring: null, boots: null }, pot: [5, 3], q: { i: 0, n: 0 }, ways: [1, 0, 0, 0, 0, 0, 0, 0, 0], mat: {}, chest: {}, bk: {}, tier: 0, stock: null, stockLv: 0, mute: muted };
   S.eq.weapon = genItem(1, 0, 'weapon', 'steel');
   S.eq.weapon.sw = 0; S.eq.weapon.name = `${PREFIX[0]} ${SWORDS[0].n}`;
   S.inv = [genItem(1, 0, 'weapon', 'fire'), genItem(1, 0, 'weapon', 'ice')];
@@ -1226,8 +1597,99 @@ function save() { if (!S || mode !== 'play') return; try { localStorage.setItem(
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    return d && d.v === 2 && CLS[d.cls] && d.seen ? d : null;
+    return d && d.v === 3 && CLS[d.cls] && d.seen ? d : null;
   } catch (e) { return null; }
+}
+/* ===== 재료와 제작 ===== */
+const MATS = {
+  slime: { n: '슬라임 젤', c: '#67b44c', k: 'blob' }, spore: { n: '독버섯 포자', c: '#c42f38', k: 'cap' }, fang: { n: '늑대 송곳니', c: '#f6f1e6', k: 'fang' },
+  bone: { n: '해골 뼛조각', c: '#e9e1c6', k: 'bone' }, wing: { n: '박쥐 날개막', c: '#8e6cb0', k: 'wing' }, wisp: { n: '원혼의 불꽃', c: '#74d8ee', k: 'wisp' },
+  ember: { n: '불씨 조각', c: '#ff8a30', k: 'ember' }, basalt: { n: '현무암 핵', c: '#837a74', k: 'ore' }, scale: { n: '용비늘', c: '#c42f38', k: 'scale' },
+  shard: { n: '별빛 파편', c: '#b0a0ff', k: 'star' }
+};
+for (const el of ['steel', 'fire', 'ice', 'volt', 'wind', 'earth', 'venom', 'shadow', 'light']) MATS['core_' + el] = { n: ELEM[el].n + ' 정수', c: ELEM[el].c, k: 'core' };
+const MATDROP = {
+  slime: ['slime', 'core_earth'], shroom: ['spore', 'core_venom'], wolf: ['fang', 'core_wind'], skel: ['bone', 'core_steel'], bat: ['wing', 'core_shadow'],
+  ghost: ['wisp', 'core_ice'], imp: ['ember', 'core_fire'], hound: ['ember', 'core_volt'], golem: ['basalt', 'core_earth'], drake: ['scale', 'core_light']
+};
+const MATROWS = {
+  blob: ['....aaaa....', '..aaaaaaaa..', '.aahhaaaaaa.', '.ahhaaaaaaa.', '.aaaaaaaaab.', '.aaaaaaaabb.', '..bbbbbbbb..'],
+  cap: ['...aaaaaa...', '..aahaaaaa..', '.aahhaawaaa.', '.aaaaaaaaab.', '..bbbwwbbb..', '....wwww....', '....wwwb....', '....wwwb....'],
+  fang: ['.aaaaaa.....', '..hhaaab....', '...hhaaab...', '....haaab...', '.....aab....', '......ab....', '.......b....'],
+  bone: ['.........aa.', '........ahha', '.......ahaa.', '......aha...', '.....aha....', '....aha.....', '...aha......', '..ahaa......', '.ahha.......', '.aa.........'],
+  wing: ['a..........a', 'aa........aa', 'aaa..aa..aaa', 'aaaaaaaaaaaa', '.abaabaabaa.', '..b..b..b...'],
+  wisp: ['.....a......', '....aa......', '...aaha.....', '..aaahha....', '.aaahhhaa...', '.aahhhhaaa..', '.aahhhhaab..', '..aahhaab...', '...bbbbb....'],
+  ember: ['...aaaa.....', '..ahhaaa....', '.aahaaaab...', '.aaaaaabb...', '..abbbbb....'],
+  ore: ['...aaaa.....', '..aaaaaa....', '.aaaaaaab...', '.aaaaaabb...', '..abbbbb....'],
+  scale: ['...aaaa...', '..ahhaaa..', '.ahaaaaab.', '.aaaaaaab.', '..aaaabb..', '...bbbb...'],
+  core: ['.....aa.....', '....ahha....', '...ahhaaa...', '..ahhaaaab..', '...aaaabb...', '....abb.....', '.....b......'],
+  star: ['.....a.....', '.....a.....', '....aha....', 'aaaahhhaaaa', '....aha....', '.....a.....', '.....a.....']
+};
+const tintHex = (hex, f) => '#' + [1, 3, 5].map(i => clamp(Math.round(parseInt(hex.substr(i, 2), 16) * f), 0, 255).toString(16).padStart(2, '0')).join('');
+function matIconURL(id) {
+  const key = 'mat_' + id;
+  if (urlCache[key]) return urlCache[key];
+  const m = MATS[id], rows = MATROWS[m.k], W = Math.max(...rows.map(r => r.length)), c = canvas(W + 4, rows.length + 4), g = c.getContext('2d');
+  const cols = { a: m.c, b: tintHex(m.c, .55), h: tintHex(m.c, 1.45), w: '#f6f1e6' };
+  if (m.k === 'cap') cols.w = '#efe4cc';
+  if (m.k === 'ore') { cols.a = '#7c746e'; cols.b = '#4a4440'; cols.h = '#ff9a30'; }
+  if (m.k === 'ember') { cols.a = '#e0521a'; cols.b = '#7a1c0c'; cols.h = '#ffe070'; }
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (cols[ch]) { g.fillStyle = cols[ch]; g.fillRect(x + 2, y + 2, 1, 1); } }));
+  return urlCache[key] = outline(c).toDataURL();
+}
+function dropMat(e) {
+  const d = e.def, T = S.tier, md = MATDROP[e.type];
+  const put = (id, n) => drop('mat', e.x, e.y, { id, n });
+  if (e.boss) {
+    put('core_' + d.el, ri(2, 4) + T);
+    put(pick(Object.keys(MATS).filter(k => k[0] !== 'c' || k.length < 5).filter(k => k !== 'shard' && !k.startsWith('core_'))), ri(3, 6));
+    if (Math.random() < .5) put('shard', ri(1, 2));
+    return;
+  }
+  if (!md) return;
+  if (Math.random() < .6) put(md[0], (Math.random() < .3 ? 2 : 1) + T);
+  if (Math.random() < .13) put(md[1], 1);
+  if (regAt(e.x, e.y) >= 13 && Math.random() < .07) put('shard', 1);
+}
+const SHAPEMAT = { dagger: 'fang', long: 'bone', great: 'basalt', katana: 'wisp', rapier: 'wing', saber: 'ember', cleaver: 'basalt' };
+const ELORDER = ['steel', 'fire', 'ice', 'volt', 'wind', 'earth', 'venom', 'shadow', 'light'];
+const RECIPES = { weapon: [], gear: [], pot: [] };
+for (const sw of SWORDS) {
+  if (sw.un) continue;
+  const t = sw.i % 3, ei = ELORDER.indexOf(sw.el);
+  RECIPES.weapon.push({ id: 'sw' + sw.i, kind: 'weapon', sw: sw.i, n: sw.n, need: { ['core_' + sw.el]: 3 + t * 2, [SHAPEMAT[sw.sh]]: 4 + t * 2 }, gold: 80 + t * 160 + ei * 60 });
+}
+const GEARMATS = [{ slime: 5, fang: 3 }, { bone: 6, wing: 3, core_steel: 2 }, { basalt: 6, ember: 5, core_earth: 2 }, { scale: 6, wisp: 5, core_light: 2, shard: 1 }];
+for (const slot of ['armor', 'boots', 'ring']) for (let t = 0; t < 4; t++) {
+  const need = {}; for (const k in GEARMATS[t]) need[k] = slot === 'ring' ? Math.max(1, Math.ceil(GEARMATS[t][k] / 2)) : GEARMATS[t][k];
+  RECIPES.gear.push({ id: slot + t, kind: 'gear', slot, tier: t, n: BASE[slot][t], need, gold: [60, 200, 600, 1800][t] * (slot === 'ring' ? .6 : 1) | 0 });
+}
+RECIPES.pot.push({ id: 'pot0', kind: 'pot', i: 0, n: '생명 물약 3병', need: { spore: 2, slime: 2 }, gold: 10 }, { id: 'pot1', kind: 'pot', i: 1, n: '마나 물약 3병', need: { wisp: 2, slime: 1 }, gold: 14 });
+const canCraft = r => S.gold >= r.gold && Object.entries(r.need).every(([k, n]) => (S.mat[k] || 0) >= n);
+function doCraft(r) {
+  if (!canCraft(r)) return null;
+  if (r.kind !== 'pot' && S.inv.length >= BAG) { toast('가방이 가득 찼습니다'); return null; }
+  S.gold -= r.gold;
+  for (const k in r.need) S.mat[k] -= r.need[k];
+  if (r.kind === 'pot') { S.pot[r.i] += 3; return { pot: r.i }; }
+  const il = r.kind === 'weapon' ? S.lv + 1 : Math.max(S.lv, r.tier * 6 + 1) + 1;
+  let rar = r.kind === 'weapon' ? 2 : 1;
+  if (Math.random() < .28) rar++;
+  if (Math.random() < .06) rar++;
+  rar = Math.min(rar, 4);
+  let it;
+  if (r.kind === 'weapon') { it = genItem(il, rar, 'weapon', 'steel'); it.sw = r.sw; it.name = `${rar === 4 ? '전설의' : PREFIX[rar]} ${SWORDS[r.sw].n}`; }
+  else { it = genItem(r.tier * 6, rar, r.slot); it.il = il; it.name = rar === 4 ? LEGEND[r.slot].n : `${PREFIX[rar]} ${BASE[r.slot][r.tier]}`; it.base = genItem(il, rar, r.slot).base; }
+  S.inv.push(it); if (r.kind === 'weapon') S.seen[r.sw] = 1;
+  return { item: it };
+}
+/* 분해: 장비 한 점에서 재료와 약간의 금화 */
+function dismantleYield(it) {
+  const t = clamp(Math.floor(it.il / 6), 0, 3), pool = [['slime', 'spore', 'fang'], ['bone', 'wing', 'wisp'], ['ember', 'basalt', 'wisp'], ['scale', 'ember', 'basalt']][t], out = {};
+  for (let i = 0; i < 1 + it.rar; i++) { const k = pick(pool); out[k] = (out[k] || 0) + ri(1, 2); }
+  if (it.rar >= 2 && it.slot === 'weapon') { const k = 'core_' + SWORDS[it.sw].el; if (MATS[k]) out[k] = (out[k] || 0) + it.rar - 1; }
+  if (it.rar >= 3) out.shard = (out.shard || 0) + 1;
+  return out;
 }
 /* ===== 세상 ===== */
 let H = null, E = [], PR = [], Z = [], L = [], TIM = [], RESP = [], PLACED = [], GRID = new Map();
@@ -1244,45 +1706,94 @@ function addProp(img, x, y, r = 0, extra) {
 function placeProps() {
   const R = seeded(77), rr = (a, b) => a + R() * (b - a), any = a => a[Math.floor(R() * a.length)];
   const free = (x, y, pad) => {
-    if (Math.abs(x - roadX(y)) < 36 + pad && y > 180 && y < 2310) return false;
-    if (CAMPS.some(c => dist(x, y, c[0], c[1]) < 44)) return false;
+    if (!landAround(x, y, 10) || nearPath(x, y, 18 + pad)) return false;
+    if (CAMPS.some(c => dist(x, y, c[0], c[1]) < 40)) return false;
     if (BOSSES.some(b => dist(x, y, b[1], b[2]) < 112)) return false;
-    if (WAYS.some(w => dist(x, y, w.x, w.y) < 36)) return false;
-    if (LAVA.some(([cx, cy, rx, ry]) => Math.abs(x - cx) < rx + 16 && Math.abs(y - cy) < ry + 20)) return false;
+    if (WAYS.some(w => dist(x, y, w.x, w.y) < 36) || GATES.some(w => dist(x, y, w.x, w.y) < 40)) return false;
+    if (CHESTS.some(c => dist(x, y, c.x, c.y) < 30) || NPCS.some(n => dist(x, y, n.x, n.y) < 34)) return false;
     return !PLACED.some(p => dist(x, y, p.x, p.y) < 20 + pad);
   };
-  const scatter = (y0, y1, n, fn) => { for (let i = 0, k = 0; i < n && k < n * 14; k++) { const x = rr(16, WW - 16), y = rr(y0, y1); if (free(x, y, 0)) { fn(x, y); i++; } } };
-  /* 마을 */
-  addProp(PROP.house[0], 345, 2185, 26, { light: [70, '#ffb860'] }); addProp(PROP.house[1], 622, 2188, 26, { light: [70, '#ffb860'] });
-  addProp(PROP.house[1], 318, 2318, 26, { light: [60, '#ffb860'] }); addProp(PROP.house[0], 652, 2322, 26, { light: [60, '#ffb860'] });
-  addProp(PROP.stall, 392, 2226, 14); addProp(PROP.anvil, 592, 2244, 7, { light: [46, '#ff6a20'], sparks: 1 });
-  addProp(PROP.fire, 428, 2296, 9, { light: [84, '#ff9030'], flame: [0, -6, 2.4] });
-  for (const [x, y] of [[420, 2140], [540, 2140], [330, 2245], [636, 2245], [430, 2362], [530, 2362]]) addProp(PROP.torch, x, y, 3, { light: [52, '#ffa040'], flame: [0, -17, 1] });
-  for (const [x, y] of [[262, 2150], [250, 2240], [270, 2352], [706, 2150], [720, 2250], [700, 2350], [380, 2390], [580, 2392], [480, 2395]]) addProp(any(PROP.tree), x, y, 7);
-  /* 가장자리 */
-  for (let y = 60; y < WH; y += 34) for (const x of [rr(4, 18), rr(WW - 18, WW - 4)]) {
-    const zi = zoneIndex(y);
-    addProp(zi >= 3 ? any(PROP.tree) : zi === 2 ? any(PROP.dead) : any(PROP.basalt), x, y + rr(-8, 8), 8);
+  const scatter = (ids, n, fn) => { for (let i = 0, k = 0; i < n && k < n * 30; k++) { const x = rr(8, WW - 8), y = rr(8, WH - 8); if (ids.includes(regAt(x, y)) && free(x, y, 0)) { fn(x, y); i++; } } };
+  const torch = (x, y, col, cold) => addProp(PROP.torch, x, y, 3, { light: [52, col || '#ffa040'], flame: [0, -17, 1], cold });
+  /* 마을: 집, 가판, 모루, 모닥불, 횃불 */
+  addProp(PROP.house[0], 128, 286, 26, { light: [70, '#ffb860'] }); addProp(PROP.house[1], 444, 282, 26, { light: [70, '#ffb860'] });
+  addProp(PROP.stall, 222, 244, 14); addProp(PROP.anvil, 374, 258, 7, { light: [46, '#ff6a20'], sparks: 1 });
+  addProp(PROP.fire, 285, 292, 9, { light: [84, '#ff9030'], flame: [0, -6, 2.4] });
+  for (const [x, y] of [[225, 198], [345, 198], [188, 268], [392, 268], [250, 312], [322, 312]]) torch(x, y);
+  /* 집 가는 포탈 마당 */
+  for (const [x, y] of [[150, 62], [220, 62], [150, 140], [220, 140]]) addProp(PROP.stone, x, y, 4, { light: [34, '#8ae8ff'] });
+  for (const [x, y] of [[60, 60], [310, 60], [60, 118], [310, 118]]) torch(x, y, '#8ae8ff', true);
+  scatter([1], 22, (x, y) => addProp(any(PROP.tree), x, y, 7));
+  /* 다리 난간 */
+  for (let y = 290; y < 540; y += 14) for (let x = 440; x < 700; x += 14) if (regAt(x, y) === 2 && (regAt(x - 13, y) !== 2 || regAt(x + 13, y) !== 2 || regAt(x, y - 13) !== 2 || regAt(x, y + 13) !== 2)) addProp(PROP.bridgepost, x, y, 0);
+  /* 산마을 */
+  addProp(PROP.stall, 296, 1314, 14); addProp(PROP.anvil, 360, 1332, 7, { light: [46, '#ff6a20'], sparks: 1 });
+  torch(272, 1300); torch(372, 1356); torch(270, 1372);
+  /* 신사 */
+  addProp(PROP.shrine, 728, 1068, 30, { light: [60, '#ffc890'] }); addProp(PROP.torii, 646, 1036, 6);
+  for (const [x, y] of [[610, 1056], [690, 1056], [600, 1190], [700, 1190]]) addProp(PROP.lantern, x, y, 3, { light: [40, '#ffcf70'], flame: [0, -17, .6] });
+  /* 유적: 푸른 고리 옆 기둥 */
+  addProp(PROP.arch, 690, 958, 10, { light: [50, '#74d8ee'] });
+  /* 지역마다 흩뿌리기 */
+  scatter([3], 34, (x, y) => addProp(any(PROP.cactus), x, y, 5));
+  scatter([3], 12, (x, y) => addProp(any(PROP.rock), x, y, 7));
+  scatter([3], 8, (x, y) => addProp(any(PROP.dead), x, y, 5));
+  scatter([3], 6, (x, y) => addProp(PROP.bones, x, y, 0));
+  scatter([4], 64, (x, y) => R() < .9 ? addProp(any(PROP.tree.slice(0, 2)), x, y, 7) : addProp(any(PROP.rock), x, y, 7));
+  scatter([4], 10, (x, y) => addProp(any(PROP.mushroom), x, y, 0));
+  scatter([5], 110, (x, y) => R() < .8 ? addProp(any(PROP.tree), x, y, 7) : addProp(any(PROP.rock), x, y, 7));
+  scatter([5], 16, (x, y) => addProp(any(PROP.mushroom), x, y, 0, { light: [22, '#b070ff'] }));
+  scatter([6], 6, (x, y) => addProp(any(PROP.rock), x, y, 7));
+  scatter([7], 30, (x, y) => addProp(any(PROP.sakura), x, y, 7));
+  scatter([7], 10, (x, y) => addProp(PROP.lantern, x, y, 3, { light: [38, '#ffcf70'], flame: [0, -17, .6] }));
+  scatter([8], 22, (x, y) => addProp(any(PROP.ruinpillar), x, y, 6));
+  scatter([8], 6, (x, y) => addProp(PROP.arch, x, y, 10));
+  scatter([8], 8, (x, y) => addProp(any(PROP.icecrystal), x, y, 5, { light: [36, '#60c8ff'] }));
+  scatter([8], 6, (x, y) => addProp(PROP.bones, x, y, 0));
+  scatter([9], 44, (x, y) => addProp(any(PROP.icecrystal), x, y, 5, { light: [38, R() < .5 ? '#60c8ff' : '#b890ff'] }));
+  scatter([9], 16, (x, y) => addProp(any(PROP.icerock), x, y, 6));
+  scatter([10], 60, (x, y) => R() < .8 ? addProp(any(PROP.snowpine), x, y, 7) : addProp(any(PROP.icerock), x, y, 6));
+  scatter([10], 12, (x, y) => addProp(any(PROP.icecrystal), x, y, 5, { light: [34, '#60c8ff'] }));
+  scatter([11], 8, (x, y) => addProp(any(PROP.ruinpillar), x, y, 6));
+  scatter([12], 16, (x, y) => addProp(PROP.pillar, x, y, 6));
+  scatter([12], 10, (x, y) => addProp(PROP.bones, x, y, 0));
+  for (let x = 830; x < 1300; x += 72) { torch(x, 40, '#ffb060'); }
+  scatter([13, 14], 46, (x, y) => torch(x, y, '#9cff90'));
+  scatter([13], 26, (x, y) => addProp(PROP.bones, x, y, 0));
+  scatter([13], 16, (x, y) => addProp(any(PROP.mushroom), x, y, 0, { light: [24, '#b070ff'] }));
+  scatter([14], 8, (x, y) => addProp(PROP.stone, x, y, 4, { light: [40, '#b090ff'] }));
+  /* 섬 가장자리 나무와 바위 */
+  for (let i = 0; i < 260; i++) {
+    const x = rr(8, WW - 8), y = rr(8, WH - 8), id = regAt(x, y);
+    if (!id || id === 2 || id >= 12 || id === 1 && y < 150 || !walk(x, y) || walk(x - 16, y) && walk(x + 16, y) && walk(x, y - 16) && walk(x, y + 16)) continue;
+    if (!free(x, y, -6)) continue;
+    addProp(id === 10 || id === 11 ? any(PROP.snowpine) : id === 9 ? any(PROP.icecrystal) : id === 8 ? any(PROP.ruinpillar) : id === 7 ? any(PROP.sakura) : id === 3 ? any(PROP.cactus) : any(PROP.tree), x, y, 7);
   }
-  scatter(1500, 2090, 190, (x, y) => R() < .86 ? addProp(any(PROP.tree), x, y, 7) : addProp(any(PROP.rock), x, y, 7));
-  scatter(1000, 1455, 70, (x, y) => addProp(any(PROP.grave), x, y, 5));
-  scatter(980, 1470, 34, (x, y) => addProp(any(PROP.dead), x, y, 5));
-  scatter(990, 1460, 12, (x, y) => addProp(PROP.pillar, x, y, 6));
-  scatter(980, 1460, 12, (x, y) => addProp(PROP.bones, x, y, 0));
-  scatter(490, 940, 58, (x, y) => addProp(any(PROP.basalt), x, y, 9, R() < .4 ? { light: [30, '#ff5a10'] } : null));
-  scatter(480, 950, 26, (x, y) => addProp(any(PROP.rock), x, y, 7));
-  scatter(490, 940, 10, (x, y) => addProp(PROP.bones, x, y, 0));
-  scatter(40, 450, 20, (x, y) => addProp(any(PROP.basalt), x, y, 9));
-  scatter(40, 450, 14, (x, y) => addProp(PROP.pillar, x, y, 6));
-  scatter(40, 450, 18, (x, y) => addProp(any(PROP.crystal), x, y, 5, { light: [38, R() < .5 ? '#40c8ff' : '#ff4080'] }));
-  scatter(40, 460, 18, (x, y) => addProp(PROP.bones, x, y, 0));
-  for (const [, x, y] of BOSSES) for (const [dx, dy] of [[-104, -44], [104, -44], [-104, 52], [104, 52]]) addProp(PROP.torch, x + dx, y + dy, 3, { light: [56, y < 500 ? '#ff4060' : y < 960 ? '#ff7020' : y < 1500 ? '#50b0ff' : '#a0ff60'], flame: [0, -17, 1], cold: y > 960 && y < 1500 });
+  /* 보스 터의 횃불 */
+  for (const [t, x, y] of BOSSES) {
+    const z = regAt(x, y), col = z === 3 ? '#ffb060' : z === 7 ? '#c890ff' : z === 9 || z === 8 || z === 11 ? '#50b0ff' : z === 12 ? '#ff4060' : '#a0ff60';
+    for (const [dx, dy] of [[-104, -44], [104, -44], [-104, 52], [104, 52]]) if (walk(x + dx, y + dy)) addProp(PROP.torch, x + dx, y + dy, 3, { light: [56, col], flame: [0, -17, 1], cold: z === 9 || z === 8 || z === 11 });
+  }
   PLACED.sort((a, b) => a.y - b.y);
 }
 function collide(o, r) {
   let hitW = false;
   if (o.x < 8) o.x = 8; else if (o.x > WW - 8) o.x = WW - 8;
   if (o.y < 16) o.y = 16; else if (o.y > WH - 8) o.y = WH - 8;
+  if (!(o.def && o.def.fly)) {
+    if (o.px === undefined) { o.px = o.x; o.py = o.y; }
+    if (!walk(o.x, o.y)) {
+      hitW = true;
+      if (walk(o.x, o.py)) o.y = o.py;
+      else if (walk(o.px, o.y)) o.x = o.px;
+      else {
+        let ok = false;
+        for (let k = 1; k <= 10; k++) { const t = 1 - k / 10, x = lerp(o.px, o.x, t), y = lerp(o.py, o.y, t); if (walk(x, y)) { o.x = x; o.y = y; ok = true; break; } }
+        if (!ok) { o.x = o.px; o.y = o.py; }
+      }
+    }
+    o.px = o.x; o.py = o.y;
+  }
   const gx = o.x >> 6, gy = o.y >> 6;
   for (let j = gy - 1; j <= gy + 1; j++) for (let i = gx - 1; i <= gx + 1; i++) {
     const cell = GRID.get(i + j * 100);
@@ -1291,10 +1802,6 @@ function collide(o, r) {
       const dx = o.x - p.x, dy = (o.y - p.y) * 1.3, d = Math.hypot(dx, dy), m = p.r + r;
       if (d < m && d > 0) { o.x += dx / d * (m - d); o.y += dy / d * (m - d) / 1.3; hitW = true; }
     }
-  }
-  for (const [cx, cy, rx, ry] of LAVA) {
-    const dx = (o.x - cx) / (rx + r), dy = (o.y - cy) / (ry + r), d = Math.hypot(dx, dy);
-    if (d < 1 && d > 0) { o.x = cx + dx / d * (rx + r); o.y = cy + dy / d * (ry + r); hitW = true; }
   }
   return hitW;
 }
@@ -1340,7 +1847,7 @@ function updateHero(dt) {
   if (H.swing && (H.swing.t += dt) > H.swing.dur) H.swing = null;
   for (let i = 0; i < 4; i++) H.cds[i] = Math.max(0, H.cds[i] - dt);
   H.potCd[0] = Math.max(0, H.potCd[0] - dt); H.potCd[1] = Math.max(0, H.potCd[1] - dt);
-  const town = H.y > TOWN_Y;
+  const town = safeAt(H.x, H.y);
   H.hp = Math.min(ST.hp, H.hp + ST.hp * (town ? .14 : .004) * dt);
   H.mp = Math.min(ST.mp, H.mp + (ST.mpr + (town ? 20 : 0)) * dt);
   if (H.wrath > 0) {
@@ -1397,7 +1904,13 @@ function updateHero(dt) {
   if (H.target && H.target.dead) H.target = null;
   const spd = heroSpeed();
   if (H.move) {
-    if (stepTo(H, H.move.x, H.move.y, spd, dt, H.r)) H.move = null; else H.moving = true;
+    const bx = H.x, by = H.y;
+    if (stepTo(H, H.move.x, H.move.y, spd, dt, H.r)) H.move = null;
+    else {
+      H.moving = true;
+      H.stuckT = Math.hypot(H.x - bx, H.y - by) < spd * dt * .15 ? (H.stuckT || 0) + dt : 0;
+      if (H.stuckT > .6) { H.move = null; H.stuckT = 0; H.moving = false; }
+    }
   } else if (H.target) {
     const t = H.target, d = dist(H.x, H.y, t.x, t.y);
     H.ang = Math.atan2(t.y - H.y, t.x - H.x); H.face = t.x < H.x ? -1 : 1;
@@ -1410,7 +1923,7 @@ function updateHero(dt) {
   if (H.moving) {
     const before = Math.floor(H.walk / 2);
     H.walk += dt * spd / 8;
-    if (Math.floor(H.walk / 2) !== before) part({ x: H.x - H.face * 3, y: H.y + 1, z: 1, vx: rand(-8, 8), vz: rand(4, 12), c: zoneNow === 4 ? '#c8b890' : '#8a7a68', life: .35, s: 2, type: 2 });
+    if (Math.floor(H.walk / 2) !== before) part({ x: H.x - H.face * 3, y: H.y + 1, z: 1, vx: rand(-8, 8), vz: rand(4, 12), c: zoneNow === 10 ? '#dff2f8' : zoneNow === 3 ? '#d8c08a' : '#8a7a68', life: .35, s: 2, type: 2 });
   } else H.walk = 0;
 }
 function arcHit(a, range, half, mult, knock) {
@@ -1471,6 +1984,9 @@ function affliction(e, el, d) {
   }
   else if (el === 'earth') { if (!e.boss && Math.random() < .14) e.stun = Math.max(e.stun, .8); }
   else if (el === 'shadow') { H.hp = Math.min(ST.hp, H.hp + d * .025); }
+  else if (el === 'magma') { e.burn = { t: 3, tick: .5, dps: Math.max(e.burn ? e.burn.dps : 0, .16), c: '#ff5a1a', num: '#ff7a30' }; if (!e.boss && Math.random() < .1) e.stun = Math.max(e.stun, .6); }
+  else if (el === 'blood') { H.hp = Math.min(ST.hp, H.hp + d * .05); if (Math.random() < .3) part({ x: e.x, y: e.y - 6, z: 6, vz: 30, c: '#d81f48', life: .5, glow: 1 }); }
+  else if (el === 'star') { e.slow = Math.max(e.slow, 1); if (Math.random() < .15) { const o = nearestEnemy(e.x, e.y, 80, new Set([e])); if (o) { bolt(e.x, e.y - 8, o.x, o.y - 8, '#b0a0ff', .2); hit(o, .55, { el: 'star', chain: 1 }); sfx('zap'); } } }
 }
 
 /* ===== 피해 ===== */
@@ -1563,6 +2079,7 @@ function updateLoot(dt) {
     if (l.kind !== 'item' && l.homing && d < 7) {
       l.done = 1;
       if (l.kind === 'gold') { S.gold += l.val; sfx('coin'); }
+      else if (l.kind === 'mat') { S.mat[l.val.id] = (S.mat[l.val.id] || 0) + l.val.n; sfx('pick'); toast(`<span style="color:${MATS[l.val.id].c}">${MATS[l.val.id].n}</span> ×${l.val.n}`); }
       else if (l.kind === 'xp') gainXp(l.val);
       else { S.pot[l.kind === 'hp' ? 0 : 1]++; sfx('pick'); toast(l.kind === 'hp' ? '생명 물약을 주웠습니다' : '마나 물약을 주웠습니다'); }
     }
@@ -1630,7 +2147,7 @@ function revive() {
   const lost = Math.floor(S.gold * .05);
   S.gold -= lost;
   Z = []; PR = []; TIM = [];
-  calc(); spawnHero(480, 2285); snapCamera();
+  calc(); spawnHero(285, 280); snapCamera();
   pillar(H.x, H.y, 14, '#bfefff', 1); sfx('portal');
   if (lost) toast(`금화 ${lost}을 잃었습니다`);
   save();
@@ -1649,7 +2166,7 @@ function dash(aim) {
 }
 function drink(i) {
   if (paused || H.dead || H.potCd[i] > 0) return;
-  if (S.pot[i] < 1) { toast('물약이 없습니다. 마을 상인에게서 살 수 있습니다'); sfx('deny'); return; }
+  if (S.pot[i] < 1) { toast('물약이 없습니다. 마을 제작소에서 만들 수 있습니다'); sfx('deny'); return; }
   S.pot[i]--; H.potCd[i] = 5;
   const col = i ? '#60b0ff' : '#ff6a6a';
   if (i) H.mp = Math.min(ST.mp, H.mp + ST.mp * .6); else H.hp = Math.min(ST.hp, H.hp + ST.hp * .45);
@@ -1658,7 +2175,7 @@ function drink(i) {
 }
 function goHome() {
   if (paused || H.dead) return;
-  if (H.y > TOWN_Y) { openWin('ways'); return; }
+  if (safeAt(H.x, H.y)) { openWin('ways'); return; }
   if (H.channel > 0) return;
   H.channel = 1.4; H.move = H.target = H.goal = null; H.cast = null;
   sfx('portal'); toast('귀환하는 중. 맞으면 끊깁니다');
@@ -1983,6 +2500,7 @@ function updateZones(dt) {
 /* ===== 적 ===== */
 function spawn(type, x, y, camp) {
   const d = MON[type], T = S.tier;
+  if (!d.fly && !walk(x, y)) for (let k = 0; k < 16; k++) { const nx = x + rand(-34, 34), ny = y + rand(-34, 34); if (walk(nx, ny)) { x = nx; y = ny; break; } }
   const e = { type, def: d, x, y, hx: x, hy: y, vx: 0, vy: 0, r: d.r, boss: !!d.boss, max: Math.round(d.hp * (1 + T * 1.5)), atk: d.atk * (1 + T * .8), lv: d.lv + T * 8, state: 'idle', t: 0, cdT: rand(.4, 1.4), wT: rand(1, 3), flash: 0, stun: 0, slow: 0, freeze: 0, burn: null, anim: rand(4), face: pick([-1, 1]), camp, spr: SPR[type], dead: false, born: .6, pt: 2, raged: false, z: 0, busy: 0 };
   e.hp = e.max; e.hh = e.spr.h - (e.boss ? 8 : 2);
   E.push(e);
@@ -2008,6 +2526,7 @@ function kill(e) {
   for (let i = 0; i < gn; i++) drop('gold', e.x, e.y, Math.ceil(gold / gn));
   const xp = Math.round(d.xp * (1 + T * .7)), xn = e.boss ? 20 : 3;
   for (let i = 0; i < xn; i++) drop('xp', e.x, e.y, Math.ceil(xp / xn));
+  dropMat(e);
   if (e.boss) {
     drop('item', e.x, e.y, genItem(e.lv + 1, e.type === 'dragon' || Math.random() < .15 ? 4 : Math.max(2, rollRar(14)), 'weapon', d.el));
     for (let i = 0; i < 2; i++) drop('item', e.x, e.y, genItem(e.lv + 1, Math.max(2, rollRar(14))));
@@ -2076,7 +2595,7 @@ function updateEnemy(e, dt) {
   if (e.slow > 0) e.slow -= dt;
   e.cdT -= dt;
   const spd = e.def.spd * (e.slow > 0 ? .45 : 1);
-  const safe = H.dead || H.y > TOWN_Y - 12;
+  const safe = H.dead || safeAt(H.x, H.y);
   if (e.boss) { updateBoss(e, dt, hd, spd, safe); return; }
   const reach = e.def.range + H.r + e.r * .7;
   switch (e.state) {
@@ -2330,10 +2849,64 @@ function update(dt) {
     pillar(w.x, w.y, 11, '#8ae8ff', 1); ring(w.x, w.y, 4, 50, '#8ae8ff', .6, 6); sfx('rare');
     toast(`이정표 발견: ${w.n}`); save();
   }
-  const zi = zoneIndex(H.y);
-  if (zi !== zoneNow) { if (zoneNow >= 0) banner(ZONES[zi].n, ['레벨 21 이상', '레벨 13 이상', '레벨 7 이상', '레벨 1 이상', '안전 지대'][zi]); zoneNow = zi; }
+  const zi = zoneAt(H.x, H.y);
+  if (zi && zi !== zoneNow) { if (zoneNow >= 0) banner(ZONES[zi].n, ZONES[zi].lv); zoneNow = zi; }
+  worldStep(dt);
   if (endT > 0 && (endT -= dt) <= 0) openWin('ending');
 }
+/* ===== 문과 보물 상자 ===== */
+function genSpecial(swi, il, rar) {
+  const sw = SWORDS[swi], it = genItem(il, rar, 'weapon', 'steel');
+  it.sw = swi; it.name = `${rar === 4 ? '전설의' : PREFIX[rar]} ${sw.n}`;
+  return it;
+}
+function useGate(g) {
+  H.gateCd = 2.4;
+  ghost(heroSprite(elem()).f[0], H.x, H.y, H.face < 0, g.col, .6); pillar(H.x, H.y, 12, g.col, .6);
+  H.x = g.tx; H.y = g.ty; H.px = H.x; H.py = H.y; H.move = H.target = H.goal = null; H.channel = 0; H.inv = 1.2;
+  Z = Z.filter(z => z.hero); PR = []; snapCamera();
+  pillar(H.x, H.y, 16, g.col, 1); ring(H.x, H.y, 4, 60, g.col, .6, 7); burst(H.x, H.y, [g.col, '#ffffff'], 30, 110);
+  flash(g.col, .5); sfx('portal'); save();
+}
+const CHEST_NAME = ['나무 상자', '철 상자', '황금 상자', '저주받은 상자'], CHEST_COL = ['#d8a050', '#b8c4d4', '#ffe070', '#ff6a9a'];
+function openChest(c) {
+  S.chest[c.id] = 1;
+  const col = CHEST_COL[c.t];
+  sfx(c.t >= 2 ? 'legend' : 'rare'); pillar(c.x, c.y, 9 + c.t * 4, col, 1.1); ring(c.x, c.y, 4, 50 + c.t * 10, col, .6, 6); burst(c.x, c.y, [col, '#ffffff'], 24 + c.t * 8, 120); shake(.3 + c.t * .1); flash(col, .2); light(c.x, c.y - 8, 90, col, .6);
+  const il = S.lv + 2 + c.t * 2, gn = 6 + c.t * 3, gold = Math.round((40 + S.lv * 18) * (1 + c.t * 1.4) * rand(.8, 1.3));
+  for (let i = 0; i < gn; i++) drop('gold', c.x, c.y, Math.ceil(gold / gn));
+  const keys = Object.keys(MATS);
+  for (let i = 0; i < 2 + c.t; i++) drop('mat', c.x, c.y, { id: c.t >= 2 && Math.random() < .35 ? 'shard' : pick(keys), n: ri(2, 3) + c.t });
+  if (c.sw !== undefined) drop('item', c.x, c.y, genSpecial(c.sw, il, c.t >= 3 ? 4 : 3));
+  const minR = [1, 2, 2, 3][c.t];
+  for (let i = 0; i < (c.t >= 2 ? 2 : 1); i++) drop('item', c.x, c.y, genItem(il, Math.max(minR, rollRar(3 + c.t * 4))));
+  for (let i = 0; i < 1 + c.t; i++) drop(pick(['hp', 'mp']), c.x, c.y, 1);
+  banner(CHEST_NAME[c.t], c.sw !== undefined ? `${SWORDS[c.sw].n}이(가) 잠들어 있었습니다` : '숨겨진 보물을 찾았습니다');
+  menuDirty = true; save();
+}
+function worldStep(dt) {
+  H.gateCd = (H.gateCd || 0) - dt;
+  for (const g of GATES) {
+    const d = dist(H.x, H.y, g.x, g.y + 6);
+    if (d < 15 && H.gateCd <= 0) { useGate(g); break; }
+    if (d < 70 && g.hint && !g.warned) { g.warned = 1; toast(g.hint); }
+  }
+  for (const c of CHESTS) {
+    if (S.chest[c.id]) continue;
+    const d = dist(H.x, H.y, c.x, c.y);
+    if (d < 15) { openChest(c); break; }
+    if (d < 140 && Math.random() < dt * (d < 70 ? 7 : 2.5)) part({ x: c.x + rand(-9, 9), y: c.y + rand(-2, 2), z: rand(2, 16), vz: rand(8, 22), c: pick([CHEST_COL[c.t], '#ffffff']), life: rand(.5, 1), glow: 1, s: 1 });
+  }
+}
+
+/* ===== 숨겨진 속성 세 가지: 기존 기술의 동작을 엮어 새 이름과 색으로 ===== */
+SKILL_TABLE.magma = [['지열 강타', 'quake', 16, 6, '땅을 내려찍어 용암을 터뜨리고 주변을 기절시킨다.'], ['용암 기둥', 'pillar', 22, 9, '앞으로 용암 기둥이 차례로 솟는다.'], ['화산 폭발', 'sun', 60, 34, '거대한 용암 덩어리와 파편이 떨어진다.']];
+SKILL_TABLE.blood = [['혈월 도약', 'blink', 14, 5, '적의 등 뒤로 순간 이동해 크게 벤다.'], ['핏빛 송곳', 'spears', 14, 5, '부채꼴로 붉은 칼날을 던진다.'], ['피의 늪', 'void', 48, 34, '거대한 핏빛 늪이 적을 녹이고 내 생명을 채운다.']];
+SKILL_TABLE.star = [['유성 질주', 'dash', 15, 6, '별이 되어 가르고 지나간 자리에 번개가 친다.'], ['성광 줄기', 'beam', 20, 7, '일직선을 꿰뚫는 별빛.'], ['별비', 'rain', 50, 36, '6초 동안 주변에 별빛이 쏟아진다.']];
+for (const el of ['magma', 'blood', 'star']) SKILLS[el] = [['회전 베기', 'spin', 12, 5, '검을 휘돌며 주변을 네 번 벤다. 원소의 힘이 실린다.'], ...SKILL_TABLE[el]].map(([n, g, mp, cd, d]) => ({ n, g, mp, cd, d }));
+CAST.magma = [CAST.earth[0], CAST.fire[1], CAST.fire[2]];
+CAST.blood = [CAST.shadow[0], CAST.venom[1], CAST.venom[2]];
+CAST.star = [CAST.volt[0], CAST.light[1], CAST.volt[2]];
 /* ===== 그리기 ===== */
 const cv = $('#cv'), g = cv.getContext('2d');
 let VW = 200, VH = 400, PX = 2, lightCv, lg, edgeDark, edgeRed, miniGround;
@@ -2374,10 +2947,6 @@ function ambient(dt) {
     if (!onView(p.x, p.y, 30)) continue;
     if (p.flame && Math.random() < dt * 22 * p.flame[2]) part({ x: p.x + p.flame[0] + rand(-2, 2) * p.flame[2], y: p.y, z: -p.flame[1] + rand(0, 3), vx: rand(-4, 4), vz: rand(12, 30), c: p.cold ? pick(['#70c8ff', '#c0ecff', '#3070ff']) : pick(['#ffd86a', '#ff8a30', '#e8441a']), life: rand(.25, .6), s: Math.random() < .4 ? 2 : 1, glow: 1 });
     if (p.sparks && Math.random() < dt * 1.3) burst(p.x, p.y, ['#ffd86a', '#ffffff'], 6, 50, { z: 10 });
-  }
-  for (const [x, y, rx, ry] of LAVA) {
-    if (!onView(x, y, 60)) continue;
-    if (Math.random() < dt * rx / 9) part({ x: x + rand(-rx, rx) * .7, y: y + rand(-ry, ry) * .7, z: 1, vz: rand(8, 34), vx: rand(-4, 4), c: pick(['#ffd86a', '#ff8a30', '#ff5a10']), life: rand(.4, 1.1), glow: 1 });
   }
 }
 
@@ -2529,9 +3098,29 @@ function drawWay(i) {
   const x = Math.round(w.x), y = Math.round(w.y);
   g.fillRect(x - 1, y - 20, 2, 9); g.fillRect(x - 3, y - 17, 6, 1); g.fillRect(x - 2, y - 13, 4, 1);
 }
+function drawGate(gt) {
+  const x = Math.round(gt.x), y = Math.round(gt.y);
+  shadow(x, y, 16);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 3; k++) { g.globalAlpha = .5 - k * .12; g.strokeStyle = gt.col; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y - 22, 13 - k * 3 + Math.sin(clock * 3 + k) * 1.5, 19 - k * 4, clock * (k % 2 ? 1 : -1) * .6, 0, TAU * .75); g.stroke(); }
+  g.globalAlpha = .35; g.fillStyle = gt.col; g.fillRect(x - 11, y - 38, 22, 36);
+  g.restore(); g.globalAlpha = 1;
+  g.drawImage(PROP.gate, x - 22, y - 50);
+}
+function drawWorldChest(c) {
+  const img = PROP.chest[c.t][(S && S.chest && S.chest[c.id]) ? 1 : 0];
+  shadow(c.x, c.y, 9);
+  g.drawImage(img, Math.round(c.x - 11), Math.round(c.y - 16));
+}
 function drawLoot(l) {
   const x = Math.round(l.x), y = Math.round(l.y - l.z);
   if (l.kind === 'xp') { g.fillStyle = '#74d8ee'; g.fillRect(x - 1, y - 1, 3, 3); g.fillStyle = '#ffffff'; g.fillRect(x, y, 1, 1); return; }
+  if (l.kind === 'mat') {
+    shadow(l.x, l.y, 4, .3);
+    const img = l.img || (l.img = (() => { const i = new Image(); i.src = matIconURL(l.val.id); return i; })());
+    if (img.complete) g.drawImage(img, x - 7, y - 11 + (l.landed ? Math.round(Math.sin(clock * 3 + l.x) * 1.2) : 0));
+    return;
+  }
   if (l.kind === 'gold') {
     const w = Math.abs(Math.cos(clock * 6 + l.x)) * 2.4 + .8;
     g.fillStyle = '#6a4210'; g.fillRect(Math.round(x - w) - 1, y - 4, Math.round(w * 2) + 2, 6);
@@ -2552,6 +3141,8 @@ function drawObjects() {
   for (const e of E) if (onView(e.x, e.y, 90)) list.push([e.y, 1, e]);
   for (const n of NPCS) if (onView(n.x, n.y)) list.push([n.y, 2, n]);
   WAYS.forEach((w, i) => { if (onView(w.x, w.y)) list.push([w.y, 3, i]); });
+  for (const gt of GATES) if (onView(gt.x, gt.y)) list.push([gt.y, 3.5, gt]);
+  for (const c of CHESTS) if (onView(c.x, c.y)) list.push([c.y, 3.6, c]);
   for (const l of L) if (onView(l.x, l.y)) list.push([l.y, 4, l]);
   if (mode === 'play') list.push([H.y, 5, H]);
   list.sort((a, b) => a[0] - b[0]);
@@ -2565,6 +3156,8 @@ function drawObjects() {
     } else if (t === 1) drawEnemy(o);
     else if (t === 2) drawNpc(o);
     else if (t === 3) drawWay(o);
+    else if (t === 3.5) drawGate(o);
+    else if (t === 3.6) drawWorldChest(o);
     else if (t === 4) drawLoot(o);
     else drawHero();
   }
@@ -2599,7 +3192,7 @@ function drawParticles(additive) {
 function drawFx(layer) { for (const f of FX) if (f.layer === layer) { g.save(); f.draw(g, Math.min(1, f.t / f.dur)); g.restore(); } }
 
 function drawLighting(dt) {
-  const target = ZONES[zoneIndex(view.y + VH / 2)].amb;
+  const target = ZONES[(mode === 'play' ? zoneAt(H.x, H.y) : zoneAt(view.x + VW / 2, view.y + VH / 2)) || 1].amb;
   for (let i = 0; i < 3; i++) amb[i] = lerp(amb[i], target[i], Math.min(1, dt * 2.2));
   lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1;
   lg.fillStyle = `rgb(${amb[0] | 0},${amb[1] | 0},${amb[2] | 0})`;
@@ -2608,7 +3201,8 @@ function drawLighting(dt) {
   const lit = (x, y, r, c, a = 1) => { if (!onView(x, y, r)) return; lg.globalAlpha = a; lg.drawImage(glowSprite(c), x - view.x - r, y - view.y - r, r * 2, r * 2); };
   if (mode === 'play' && !H.dead) lit(H.x, H.y - 8, 88, '#ffe4bc', .72);
   for (const p of PLACED) if (p.light) lit(p.x, p.y - 8, p.light[0] * (1 + Math.sin(clock * 11 + p.x) * .05), p.cold ? '#70b8ff' : p.light[1], .9);
-  for (const [x, y, rx] of LAVA) lit(x, y, rx * 2.4, '#ff6a20', .8);
+  for (const g of GATES) lit(g.x, g.y - 16, 56, g.col, .9);
+  for (const c of CHESTS) if (!(S && S.chest && S.chest[c.id])) lit(c.x, c.y - 6, 22, CHEST_COL[c.t], .5);
   for (const l of LIGHTS) lit(l.x, l.y, l.r, l.c, 1 - l.t / l.dur);
   for (const p of PR) lit(p.x, p.y - 7, p.r * 9, p.c, .8);
   for (const e of E) if (e.boss) lit(e.x, e.y - 20, e.r * 4.5, e.def.blood, .65); else if (e.type === 'ghost' || e.type === 'imp') lit(e.x, e.y - 10, 30, e.def.blood, .7);
@@ -2621,7 +3215,7 @@ function drawLighting(dt) {
 }
 function drawGlows() {
   for (const p of PLACED) if (p.flame && onView(p.x, p.y)) glow(g, p.x, p.y + p.flame[1], 11 * p.flame[2] + Math.sin(clock * 13 + p.x), p.cold ? '#2868d0' : '#c85a10', .55);
-  for (const [x, y, rx, ry] of LAVA) if (onView(x, y)) glow(g, x + Math.sin(clock + x) * 4, y, rx * 1.1, '#7a2004', .35 + Math.sin(clock * 2 + y) * .12);
+  for (const g2 of GATES) if (onView(g2.x, g2.y)) glow(g, g2.x, g2.y - 16, 22 + Math.sin(clock * 3) * 3, g2.col, .5);
   for (const p of PR) glow(g, p.x, p.y - 7, p.r * 3.4, p.c, .7);
   for (const e of E) if ((e.type === 'ghost' || e.boss) && onView(e.x, e.y)) glow(g, e.x, e.y - e.hh * .5, e.boss ? e.r * 2.6 : 15, e.def.blood, e.boss ? .16 + (e.raged ? .14 : 0) : .25);
   for (const l of L) {
@@ -2680,22 +3274,22 @@ function drawLabels() {
   g.globalAlpha = 1;
 }
 function drawWeather(dt, dx, dy) {
-  const zi = zoneIndex(view.y + VH / 2);
+  const zi = (mode === 'play' ? zoneAt(H.x, H.y) : zoneAt(view.x + VW / 2, view.y + VH / 2)) || 1;
   g.globalCompositeOperation = 'lighter';
   motes.forEach((m, i) => {
-    m.p += dt;
-    m.x -= dx; m.y -= dy;
-    if (zi === 0) { m.y += 14 * m.s * dt; m.x += Math.sin(m.p) * 6 * dt; }
-    else if (zi === 1) { m.y -= 24 * m.s * dt; m.x += Math.sin(m.p * 2) * 12 * dt; }
-    else if (zi === 2) m.x += 5 * m.s * dt;
-    else { m.x += Math.sin(m.p * 1.3 + i) * 9 * dt; m.y += Math.cos(m.p + i) * 7 * dt; }
+    m.p += dt; m.x -= dx; m.y -= dy;
+    let col = '#ffb060', a = .5;
+    if (zi === 10 || zi === 11) { m.y += 26 * m.s * dt; m.x += Math.sin(m.p + i) * 10 * dt; col = '#ffffff'; }
+    else if (zi === 7) { m.y += 14 * m.s * dt; m.x += 10 * dt + Math.sin(m.p * 2 + i) * 8 * dt; col = '#ffb0d0'; }
+    else if (zi === 9) { m.y -= 20 * m.s * dt; m.x += Math.sin(m.p * 2) * 8 * dt; col = '#bfefff'; }
+    else if (zi === 3) { m.x += 22 * m.s * dt; m.y += Math.sin(m.p) * 3 * dt; col = '#e0c890'; a = .3; }
+    else if (zi === 5 || zi === 4) { m.x += Math.sin(m.p * 1.3 + i) * 9 * dt; m.y += Math.cos(m.p + i) * 7 * dt; col = '#b8e860'; a = Math.max(0, Math.sin(m.p * 2.2 + i)); }
+    else if (zi === 8) { m.x += 4 * m.s * dt; col = '#9ab0c8'; a = .25; }
+    else if (zi >= 12) { m.y -= 8 * m.s * dt; m.x += Math.sin(m.p + i) * 6 * dt; col = zi === 14 ? '#b090ff' : '#9cff90'; a = .2 + Math.max(0, Math.sin(m.p * 1.7 + i)) * .5; }
+    else { m.y -= 10 * m.s * dt; m.x += Math.sin(m.p * 2) * 8 * dt; }
     m.x = (m.x % VW + VW) % VW; m.y = (m.y % VH + VH) % VH;
-    const x = Math.round(m.x), y = Math.round(m.y);
-    if (zi === 2) { if (i % 6 === 0) glow(g, x, y, 34 * m.s + 14, '#5a6a8a', .09); else if (i % 3 === 0) { g.fillStyle = '#4a6a90'; g.fillRect(x, y, 1, 1); } return; }
-    if (zi === 3) { if (i % 2) return; const a = Math.max(0, Math.sin(m.p * 2.2 + i)); glow(g, x, y, 4, '#b8e860', a * .8); g.globalAlpha = a; g.fillStyle = '#f0ffb0'; g.fillRect(x, y, 1, 1); g.globalAlpha = 1; return; }
-    if (zi === 4) { if (i % 4) return; g.globalAlpha = .35 + Math.sin(m.p * 2) * .3; g.fillStyle = '#ffb060'; g.fillRect(x, y, 1, 1); g.globalAlpha = 1; return; }
-    g.fillStyle = zi === 1 ? (i % 3 ? '#ff7a20' : '#ffc860') : (i % 4 ? '#6a4a52' : '#ff5a30');
-    g.fillRect(x, y, m.s > .75 ? 2 : 1, m.s > .75 ? 2 : 1);
+    if (zi !== 10 && zi !== 11 && i % 2) return;
+    g.globalAlpha = a; g.fillStyle = col; g.fillRect(Math.round(m.x), Math.round(m.y), m.s > .75 ? 2 : 1, m.s > .75 ? 2 : 1); g.globalAlpha = 1;
   });
   g.globalCompositeOperation = 'source-over';
 }
@@ -2759,6 +3353,7 @@ function drawMini() {
   for (const e of E) if (e.boss) dot(e.x, e.y, '#ff2a6a', 5);
   for (const n of NPCS) dot(n.x, n.y, '#ffd23a', 3);
   WAYS.forEach((w, i) => dot(w.x, w.y, S.ways[i] ? '#74d8ee' : '#666666', 3));
+  for (const gt of GATES) dot(gt.x, gt.y, gt.col, 4);
   for (const l of L) if (l.kind === 'item') dot(l.x, l.y, RAR[l.val.rar].c, 2);
   const t = questTarget();
   if (t) {
@@ -2843,7 +3438,7 @@ function hud(dt) {
   setW($('#xpb').children[0], S.lv >= MAX_LV ? 100 : S.xp / need(S.lv) * 100);
   setHTML($('#lv'), String(S.lv));
   setHTML($('#gold'), `금화 ${comma(S.gold)}`);
-  setHTML($('#zone'), ZONES[zoneIndex(H.y)].n + (S.tier ? ` (${S.tier + 1}단계)` : ''));
+  setHTML($('#zone'), ZONES[zoneAt(H.x, H.y) || 1].n + (S.tier ? ` (${S.tier + 1}단계)` : ''));
   HUD.slot.forEach((s, i) => {
     const sk = skills()[i], lock = !S.sk[i];
     s.b.classList.toggle('lock', lock); s.b.classList.toggle('nomp', !lock && H.mp < sk.mp);
@@ -2877,14 +3472,13 @@ function hud(dt) {
 const better = it => power(it) > power(S.eq[it.slot]);
 
 /* ===== 창 ===== */
-const TITLES = { bag: '가방', stats: '능력치', skills: '기술', elder: '촌장의 부탁', shop: '떠돌이 상점', forge: '대장간', ways: '이정표', settings: '설정', death: '쓰러졌습니다', ending: '불씨를 되찾았다' };
+const TITLES = { bag: '가방', stats: '능력치', skills: '기술', elder: '촌장의 부탁', shop: '제작소', forge: '대장간', ways: '이정표', settings: '설정', death: '쓰러졌습니다', ending: '불씨를 되찾았다' };
 function openWin(id, tab) {
   if (mode !== 'play') return;
   if (H.dead && id !== 'death') return;
   paused = true; ptr = null; busy = false; cancelAnimationFrame(stageRaf);
   winId = id; sel = null;
-  winTab = tab || (id === 'shop' ? 'buy' : null);
-  if (id === 'shop' && (!S.stock || S.lv - S.stockLv >= 3)) restock();
+  winTab = tab || (id === 'shop' ? 'weapon' : null);
   if (id === 'shop' || id === 'forge') sfx('ui');
   $('#win').style.display = 'flex';
   $('#wx').style.visibility = id === 'death' ? 'hidden' : 'visible';
@@ -2907,7 +3501,7 @@ const statText = (k, v) => {
   const a = AFF[k], n = a ? a.n : { atk: '공격력', def: '방어력', hp: '생명력', spd: '이동 속도', crit: '치명타 확률' }[k];
   return `${n} +${Math.round(v)}${a && a.p ? '%' : ''}`;
 };
-const ELEM_DESC = { steel: '균형 잡힌 기본 검. 기술은 돌진과 검의 비.', fire: '맞은 적이 불타 오른다.', ice: '맞은 적이 느려지고 가끔 얼어붙는다.', volt: '번개가 옆의 적에게 튄다.', wind: '세 번째 공격마다 바람 칼날이 날아간다.', earth: '가끔 적을 기절시킨다. 묵직하다.', venom: '독이 쌓일수록 더 아프다.', shadow: '벤 피해의 일부가 생명력으로 돌아온다.', light: '세 번째 공격마다 조금씩 회복한다.' };
+const ELEM_DESC = { magma: '맞은 적이 오래 타오르고 가끔 굳어 멈춘다. 숨겨진 속성.', blood: '벨 때마다 피를 빨아 생명력을 크게 채운다. 숨겨진 속성.', star: '적이 느려지고 별빛이 다른 적에게 튄다. 숨겨진 속성.', steel: '균형 잡힌 기본 검. 기술은 돌진과 검의 비.', fire: '맞은 적이 불타 오른다.', ice: '맞은 적이 느려지고 가끔 얼어붙는다.', volt: '번개가 옆의 적에게 튄다.', wind: '세 번째 공격마다 바람 칼날이 날아간다.', earth: '가끔 적을 기절시킨다. 묵직하다.', venom: '독이 쌓일수록 더 아프다.', shadow: '벤 피해의 일부가 생명력으로 돌아온다.', light: '세 번째 공격마다 조금씩 회복한다.' };
 const itemTitle = it => `<span style="color:${RAR[it.rar].c}">${it.plus ? '+' + it.plus + ' ' : ''}${it.name}</span>`;
 function itemInfo(it, compare) {
   const s = itemStats(it);
@@ -2956,7 +3550,7 @@ const WIN = {
     const it = selected();
     let info = '<span class="dim">장비를 누르면 자세히 볼 수 있습니다. ▲ 표시는 지금보다 좋은 장비입니다.</span>';
     if (it) info = itemInfo(it, sel[0] === 'i') + `<div class="btns">${sel[0] === 'i' ? '<button class="go" data-a="equip">착용하기</button><button data-a="trash">버리기</button>' : '<button data-a="unequip">벗기</button>'}</div>`;
-    return eqRow() + invGrid() + `<div class="info">${info}</div><div class="btns"><button data-a="best">가장 좋은 장비로 착용</button></div><div class="dim">가방 ${S.inv.length}/${BAG}</div>`;
+    return eqRow() + invGrid() + `<div class="info">${info}</div><div class="btns"><button data-a="best">가장 좋은 장비로 착용</button></div><div class="dim">가방 ${S.inv.length}/${BAG}</div>` + (Object.keys(S.mat).some(k => S.mat[k]) ? `<div class="mats">${Object.keys(S.mat).filter(k => S.mat[k]).map(k => `<div class="mat" title="${MATS[k].n}"><img src="${matIconURL(k)}" alt="${MATS[k].n}"><div>${S.mat[k]}</div></div>`).join('')}</div>` : '');
   },
   stats() {
     const rows = [['str', '힘', '공격력 +2'], ['vit', '체력', '생명력 +18, 방어력 +0.6'], ['mnd', '정신', '마나 +8, 기술 위력 +2.5%'], ['luk', '행운', '치명타 +0.5%, 금화 +2%']];
@@ -2975,16 +3569,24 @@ const WIN = {
     return `<div class="dim">임무 ${S.q.i + 1} / ${QUESTS.length}</div><h4 class="gold" style="font-size:15px;font-weight:normal">${q.t}</h4><p>"${q.d}"</p><div class="info">${MON[q.kill].n} ${MON[q.kill].boss ? '처치' : q.n + '마리 처치'}<br><b class="${done ? 'up' : ''}">진행 ${S.q.n} / ${q.n}</b><br>보상: 금화 ${comma(r.gold)}, 경험치 ${comma(r.xp)}${q.item ? `, <span style="color:${RAR[q.item[0]].c}">${RAR[q.item[0]].n} ${SLOTN[q.item[1]]}</span>` : ''}</div><div class="btns"><button class="go" data-a="claim" ${done ? '' : 'disabled'}>${done ? '보상 받기' : '아직 진행 중'}</button></div>`;
   },
   shop() {
-    if (winTab === 'buy') {
-      const pots = ['생명 물약', '마나 물약'].map((n, i) => `<div class="row"><img src="${iconURL(i ? 'mp' : 'hp')}" alt=""><div class="g">${n} <span class="dim">보유 ${S.pot[i]}</span><div class="dim">${i ? '마나 60%' : '생명력 45%'} 회복</div></div><button data-a="pot" data-v="${i},1" ${S.gold >= potPrice(i) ? '' : 'disabled'}>${potPrice(i)}</button><button data-a="pot" data-v="${i},5" ${S.gold >= potPrice(i) * 5 ? '' : 'disabled'}>5개</button></div>`).join('');
-      const items = S.stock.map((it, i) => it ? `<div class="row"><button class="cell ${sel === 's:' + i ? 'sel' : ''}" style="width:40px;flex:0 0 40px;border-color:${RAR[it.rar].c}" data-a="sel" data-v="s:${i}" aria-label="${it.name} 자세히"><img src="${itemIconURL(it)}" alt=""></button><div class="g">${itemTitle(it)}<div class="${better(it) ? 'up' : 'dim'}">${SLOTN[it.slot]}${better(it) ? ' ▲ 더 좋음' : ''}</div></div><button data-a="buy" data-v="${i}" ${S.gold >= buyPrice(it) ? '' : 'disabled'}>${comma(buyPrice(it))}</button></div>${sel === 's:' + i ? `<div class="info">${itemInfo(it, true)}</div>` : ''}` : '<div class="row dim">팔린 물건</div>').join('');
-      return `<div class="gold">금화 ${comma(S.gold)}</div>${pots}${items}<div class="btns"><button data-a="refresh" ${S.gold >= refreshPrice() ? '' : 'disabled'}>물건 새로 들이기 (금화 ${refreshPrice()})</button></div>`;
-    }
-    if (winTab === 'sell') {
+    const have = Object.keys(MATS).filter(k => S.mat[k]);
+    const head = `<div class="gold">금화 ${comma(S.gold)}</div><div class="mats">${have.length ? have.map(k => `<div class="mat"><img src="${matIconURL(k)}" alt="${MATS[k].n}"><div>${S.mat[k]}</div></div>`).join('') : '<div class="dim" style="grid-column:1/-1">재료가 없습니다. 적을 쓰러뜨리면 전리품이 떨어집니다.</div>'}</div>`;
+    if (winTab === 'break') {
       const it = selected();
-      return `<div class="gold">금화 ${comma(S.gold)}</div>${invGrid()}<div class="info">${it ? itemInfo(it, true) + `<div class="btns"><button class="go" data-a="sell">팔기 (금화 ${comma(sellPrice(it))})</button></div>` : '<span class="dim">팔 장비를 고르세요.</span>'}</div><div class="btns"><button data-a="junk">일반·고급 모두 팔기</button></div>`;
+      let info = '<span class="dim">분해할 장비를 고르세요. 재료와 금화 일부를 돌려받습니다.</span>';
+      if (it) {
+        const y = dismantleYield(it);
+        info = itemInfo(it, true) + `<div class="need">${Object.keys(y).map(k => `<span><img src="${matIconURL(k)}" alt="">${MATS[k].n} ×${y[k]}</span>`).join('')}</div><div class="btns"><button class="go" data-a="dismantle">분해 (+금화 ${comma(Math.floor(sellPrice(it) / 2))})</button><button data-a="sell">팔기 (금화 ${comma(sellPrice(it))})</button></div>`;
+      }
+      return head + invGrid() + `<div class="info">${info}</div><div class="btns"><button data-a="junk">일반·고급 장비 한꺼번에 팔기</button></div>`;
     }
-    return `<canvas class="stage" id="stage" width="160" height="104"></canvas><div class="info" id="result"><span class="dim">상자에서는 장비 하나가 나옵니다.</span><br>${RAR.map((r, i) => `<span style="color:${r.c}">${r.n} ${BOX_ODDS[i]}%</span>`).join(', ')}</div><div class="btns"><button class="go" id="boxbtn" data-a="box" ${S.gold >= boxPrice() && S.inv.length < BAG ? '' : 'disabled'}>상자 열기 (금화 ${comma(boxPrice())})</button></div><div class="gold" id="boxgold">금화 ${comma(S.gold)}${S.inv.length >= BAG ? ' <span class="down">가방이 가득 찼습니다</span>' : ''}</div>`;
+    const need = r => Object.keys(r.need).map(k => `<span class="${(S.mat[k] || 0) >= r.need[k] ? '' : 'no'}"><img src="${matIconURL(k)}" alt="">${MATS[k].n} ${S.mat[k] || 0}/${r.need[k]}</span>`).join('');
+    const rows = RECIPES[winTab].map(r => {
+      const img = r.kind === 'weapon' ? swordIconURL(r.sw) : r.kind === 'gear' ? itemIconURL({ slot: r.slot, il: r.tier * 6, rar: 1 }) : iconURL(r.i ? 'mp' : 'hp');
+      const sub = r.kind === 'weapon' ? `<span style="color:${ELEM[SWORDS[r.sw].el].c}">${ELEM[SWORDS[r.sw].el].n}</span> ${SHAPE[SWORDS[r.sw].sh].n}` : r.kind === 'gear' ? SLOTN[r.slot] : `보유 ${S.pot[r.i]}`;
+      return `<div class="row"><img src="${img}" alt=""><div class="g"><b>${r.n}</b> <span class="dim">${sub}</span><div class="need">${need(r)}</div></div><button class="${canCraft(r) ? 'go' : ''}" data-a="craft" data-v="${r.id}" ${canCraft(r) ? '' : 'disabled'}>만들기<br><span class="gold">${comma(r.gold)}</span></button></div>`;
+    }).join('');
+    return head + `<div class="dim">재료는 적과 상자에서 얻습니다. 금화로 물건을 살 수는 없고, 직접 만들어야 합니다.</div>` + rows;
   },
   forge() {
     const it = selected();
@@ -3015,12 +3617,11 @@ const WIN = {
 function renderWin() {
   const tabs = $('#tabs'), body = $('#wbody'), top = body.scrollTop;
   $('#wtitle').textContent = TITLES[winId];
-  tabs.innerHTML = winId === 'shop' ? [['buy', '사기'], ['sell', '팔기'], ['box', '상자']].map(([id, n]) => `<button class="${winTab === id ? 'on' : ''}" data-tab="${id}">${n}</button>`).join('') : '';
+  tabs.innerHTML = winId === 'shop' ? [['weapon', '무기'], ['gear', '방어구'], ['pot', '물약'], ['break', '분해']].map(([id, n]) => `<button class="${winTab === id ? 'on' : ''}" data-tab="${id}">${n}</button>`).join('') : '';
   tabs.style.display = winId === 'shop' ? 'flex' : 'none';
   body.innerHTML = WIN[winId]();
   body.scrollTop = top;
   if (winId === 'forge') idleStage(drawForge);
-  if (winId === 'shop' && winTab === 'box') idleStage(drawChest);
 }
 function equip(i) {
   const it = S.inv[i], old = S.eq[it.slot];
@@ -3096,6 +3697,21 @@ const ACT = {
     if (!it || S.gold < buyPrice(it)) return;
     if (S.inv.length >= BAG) { toast('가방이 가득 찼습니다'); return; }
     S.gold -= buyPrice(it); S.inv.push(it); S.stock[+v] = null; sel = null; sfx('coin'); toast(`${itemTitle(it)} 구입. 가방에서 착용하세요`);
+  },
+  craft(v) {
+    const r = [...RECIPES.weapon, ...RECIPES.gear, ...RECIPES.pot].find(x => x.id === v);
+    const out = r && doCraft(r);
+    if (!out) { sfx('deny'); return; }
+    if (out.item) { sfx(out.item.rar >= 3 ? 'legend' : 'rare'); toast(`<span style="color:${RAR[out.item.rar].c}">${out.item.name}</span> 제작 완료`); }
+    else { sfx('pick'); toast('물약을 만들었습니다'); }
+    menuDirty = true;
+  },
+  dismantle() {
+    const it = selected(); if (!it) return;
+    const y = dismantleYield(it);
+    for (const k in y) S.mat[k] = (S.mat[k] || 0) + y[k];
+    S.gold += Math.floor(sellPrice(it) / 2); S.inv.splice(+sel.slice(2), 1); sel = null; sfx('clink');
+    toast(Object.keys(y).map(k => `${MATS[k].n} ×${y[k]}`).join(', '));
   },
   refresh() { if (S.gold < refreshPrice()) return; S.gold -= refreshPrice(); restock(); sel = null; sfx('pick'); },
   box() { openBox(); return true; },
@@ -3377,9 +3993,36 @@ window.addEventListener('keydown', ev => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); ptr = null; } });
 window.addEventListener('pagehide', save);
+
+/* ===== 픽셀 테두리 그림: 12x12 한 장을 9조각으로 늘려 쓴다 ===== */
+function frameURL(o) {
+  const c = canvas(12, 12), g = c.getContext('2d');
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) {
+    const e = Math.min(x, y, 11 - x, 11 - y);
+    if ((x === 0 || x === 11) && (y === 0 || y === 11)) continue;
+    let col;
+    const hi = (x === e && x < 6) || (y === e && y < 6);
+    if (e === 0) col = o.out;
+    else if (e === 1) col = (x === 1 || x === 10) && (y === 1 || y === 10) ? o.out : hi ? o.hiA : o.loA;
+    else if (e === 2 && o.hiB) col = hi ? o.hiB : o.loB;
+    else col = (x + y) % 2 ? o.fill : o.fill2;
+    g.fillStyle = col; g.fillRect(x, y, 1, 1);
+  }
+  return `url(${c.toDataURL()})`;
+}
+function buildPixelUI() {
+  const r = document.documentElement.style;
+  r.setProperty('--fp', frameURL({ out: '#07080f', hiA: '#8d9ac0', loA: '#3a4468', hiB: '#e0b040', loB: '#8a5a1c', fill: '#252c42', fill2: '#2a3248' }));
+  r.setProperty('--fb', frameURL({ out: '#07080f', hiA: '#a8b4d8', loA: '#2a3250', hiB: '#6a78a0', loB: '#1c2238', fill: '#3a4568', fill2: '#414e74' }));
+  r.setProperty('--fbd', frameURL({ out: '#07080f', hiA: '#1c2238', loA: '#a8b4d8', hiB: '#1c2238', loB: '#6a78a0', fill: '#2a3250', fill2: '#2e3756' }));
+  r.setProperty('--fg', frameURL({ out: '#07080f', hiA: '#ffc070', loA: '#5a1c08', hiB: '#e8742c', loB: '#7a2c10', fill: '#b8461c', fill2: '#c24e20' }));
+  r.setProperty('--fi', frameURL({ out: '#07080f', hiA: '#2a3250', loA: '#5d6a8c', hiB: '', loB: '', fill: '#0f121d', fill2: '#121624' }));
+}
 /* ===== 시작 ===== */
+buildPixelUI();
 buildSprites();
 buildProps();
+buildWorldProps();
 buildGround();
 placeProps();
 edgeDark = edgeCanvas('8,4,6');
@@ -3408,7 +4051,7 @@ function step(raw) {
   } else {
     clock += raw;
     cam.x = clamp(480 - VW / 2 + Math.sin(clock * .13) * 110, 0, Math.max(0, WW - VW));
-    cam.y = clamp(2235 - VH * .56 + Math.sin(clock * .09) * 70, 0, Math.max(0, WH - VH));
+    cam.x = clamp(285 - VW / 2, 0, Math.max(0, WW - VW)); cam.y = clamp(235 - VH * .5 + Math.sin(clock * .09) * 30, 0, Math.max(0, WH - VH));
     updateFx(raw); ambient(raw);
   }
   trauma = Math.max(0, trauma - raw * 1.8);
